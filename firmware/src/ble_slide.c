@@ -1,6 +1,7 @@
 // SES V300: slideshow logic, see ble_slide.h
 #include <string.h>
 #include "ble_slide.h"
+#include "ble_board.h"
 #include "ble_batt.h"
 #include "ble_panel.h"
 #include "ble_flash.h"
@@ -131,7 +132,7 @@ static void load_settings(void)
   uint8_t best_sec_bytes[8];
   uint32_t b_free = LOG_ENTRIES;
 
-  for (int s = 0; s < 2; s++) {
+  for (int s = 0; BOARD_HAS_FLASH && s < 2; s++) {
     uint32_t sec = cfg_secs[s];
     uint32_t free_i = LOG_ENTRIES;
     bool free_found = false;
@@ -194,6 +195,7 @@ const uint8_t *slide_secret(void) { return secret; }
 // persist: append to cfg_sec; when full, erase the OTHER sector first while cfg_sec keeps the valid copy intact
 static void persist_poll(void)
 {
+  if (!BOARD_HAS_FLASH) { persist_pending = false; return; }      // nowhere to keep them
   if (ps == P_IDLE) {
     if (!persist_pending || !up_idle() || fl_busy() || panel_flash_busy()) return;
     if (log_next >= LOG_ENTRIES) {
@@ -235,6 +237,7 @@ bool slide_flash_busy(void) { return ps != P_IDLE; }
 // ---- slot table ------------------------------------------------------------------------------------------------------
 static void scan_poll(void)
 {
+  if (!BOARD_HAS_FLASH) { scan_wanted = false; return; }          // all slots stay empty
   if (!scan_idx) {
     if (!scan_wanted || !up_idle() || ps != P_IDLE || fl_busy() || panel_flash_busy()) return;
     scan_wanted = false;

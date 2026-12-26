@@ -1,6 +1,7 @@
 // SES V300: slide & OTA upload protocol, see ble_up.h
 #include <string.h>
 #include "ble_up.h"
+#include "ble_board.h"
 #include "ble_att.h"
 #include "ble_flash.h"
 #include "ble_diag.h"
@@ -198,7 +199,7 @@ bool up_write(const uint8_t *v, uint8_t len)
         sync_diag();
         return true;
       }
-      if (fl_busy() || vfy_active || era_active || flash_taken()) { r[1] = 1; att_notify(r, 3); return true; }
+      if (!BOARD_HAS_FLASH || fl_busy() || vfy_active || era_active || flash_taken()) { r[1] = 1; att_notify(r, 3); return true; }
       if (len != 7 || v[1] != 1 || rd32(v + 2) == 0 || rd32(v + 2) > FL_SLOT_REC || v[6] < 1 || v[6] > FL_SLOTS) {
         r[1] = 1; att_notify(r, 3); return true;
       }
@@ -238,14 +239,14 @@ bool up_write(const uint8_t *v, uint8_t len)
       sync_diag();
       return true;
     case 0x24:
-      if (up_busy() || fl_busy() || vfy_active || era_active || flash_taken() || len != 2 || v[1] < 1 || v[1] > FL_SLOTS) {
+      if (!BOARD_HAS_FLASH || up_busy() || fl_busy() || vfy_active || era_active || flash_taken() || len != 2 || v[1] < 1 || v[1] > FL_SLOTS) {
         send_slot_answer(len > 1 ? v[1] : 0, 9, 0, 0);
         return true;
       }
       vfy_active = true; vfy_slot = v[1]; vfy_off = 0xFFFFFFFFu; vfy_crc = 0;
       return true;
     case 0x25:
-      if (len != 2 || v[1] != 0xA5 || up_busy() || fl_busy() || vfy_active || era_active || flash_taken() || panel_busy()) {
+      if (!BOARD_HAS_FLASH || len != 2 || v[1] != 0xA5 || up_busy() || fl_busy() || vfy_active || era_active || flash_taken() || panel_busy()) {
         uint8_t e[3] = { 0xA5, 1, 0 }; att_notify(e, 3); return true;
       }
       memset(&u, 0, sizeof(u));

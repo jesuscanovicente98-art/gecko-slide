@@ -153,7 +153,8 @@ def show(d, prev_hb=[None]):
         for k in (18, 19): PN[k] = 'power off'
         PE = {0: 'none', 1: 'BUSY stays low after reset', 2: 'chip ID is not 0x8302', 3: 'OTP address: BUSY timeout', 5: 'OTP marker missing',
               6: 'BUSY stays low after the 2nd reset', 7: 'init (A5): BUSY timeout', 8: 'DC/DC on: BUSY timeout', 9: 'refresh: BUSY timeout', 10: 'DC/DC off: BUSY timeout',
-              11: 'external flash does not answer', 12: 'resolution in the OTP is not 152 x 296'}
+              11: 'external flash does not answer', 12: 'resolution in the OTP is not 152 x 296',
+              13: 'none, panel recognised (high voltage disabled in ble_board.h)'}
         print('panel: %s (state %d) | error: %s | image line %d of 296 | chip ID 0x%04x | refresh took %d ms | total %d ms' % (
             PN.get(d['pn_state'], d['pn_state']), d['pn_state'], PE.get(d['pn_err'], d['pn_err']), d['pn_line'], d['pn_chip'], d['pn_refresh_ms'], d['pn_t_ms']))
         PS = {0: 'none', 1: 'splash', 2: 'slot', 3: 'fill'}

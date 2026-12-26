@@ -47,5 +47,6 @@ void acc_open(uint32_t now_s, uint32_t secs)
 uint32_t acc_left_s(uint32_t now_s) { return opened && (int32_t)(until_s - now_s) > 0 ? until_s - now_s : 0u; }
 bool acc_is_open(uint32_t now_s) { return acc_left_s(now_s) != 0u; }
 
-void acc_danger_arm(uint32_t now_s) { danger_s = now_s + ACC_DANGER_S; danger_set = true; }
+void acc_danger_arm_for(uint32_t now_s, uint32_t secs) { danger_s = now_s + secs; danger_set = true; }
+void acc_danger_arm(uint32_t now_s) { acc_danger_arm_for(now_s, ACC_DANGER_S); }
 bool acc_danger_ok(uint32_t now_s) { return danger_set && (int32_t)(danger_s - now_s) > 0; }

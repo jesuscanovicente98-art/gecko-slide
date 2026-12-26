@@ -1,6 +1,7 @@
 // SES V300: external SPI flash, see ble_flash.h
 #include <string.h>
 #include "ble_flash.h"
+#include "ble_board.h"
 #include "ble_diag.h"
 #include "ble_ll.h"
 #include "rail.h"
@@ -109,6 +110,7 @@ static void wait_us(uint32_t us) { uint32_t t = RAIL_GetTime(); while ((uint32_t
 void fl_init(void)
 {
   wr_lo = FL_TEST_LO; wr_hi = FL_TEST_END;
+  if (!BOARD_HAS_FLASH) return;
   CMU->CLKEN0 |= CMU_CLKEN0_GPIO;
   dwt_init();
   pin_set(CS_PORT, CS_PIN);
@@ -146,7 +148,7 @@ static void begin_op(uint8_t op)
 
 bool fl_start_info(void)
 {
-  if (st != S_IDLE) return false;
+  if (!BOARD_HAS_FLASH || st != S_IDLE) return false;
   begin_op(1);
   cs_low(); wbyte(0x9F);
   uint32_t a = rbyte(), b = rbyte(), c = rbyte();
@@ -163,7 +165,7 @@ bool fl_start_info(void)
 
 bool fl_start_erase(uint32_t addr)
 {
-  if (st != S_IDLE || (addr & (FL_SECTOR - 1u)) || addr < wr_lo || addr >= wr_hi) return false;
+  if (!BOARD_HAS_FLASH || st != S_IDLE || (addr & (FL_SECTOR - 1u)) || addr < wr_lo || addr >= wr_hi) return false;
   if (ll_free_us() < 1500u) return false;                // try again later
   begin_op(2);
   cur_addr = addr;
@@ -180,7 +182,7 @@ bool fl_start_erase(uint32_t addr)
 
 bool fl_start_program(uint32_t addr, const uint8_t *data)
 {
-  if (st != S_IDLE || (addr & (FL_PAGE - 1u)) || addr < wr_lo || addr >= wr_hi) return false;
+  if (!BOARD_HAS_FLASH || st != S_IDLE || (addr & (FL_PAGE - 1u)) || addr < wr_lo || addr >= wr_hi) return false;
   if (ll_free_us() < SLICE_PAGE_US) return false;
   begin_op(3);
   memcpy(page_buf, data, FL_PAGE);
@@ -200,7 +202,7 @@ bool fl_start_program(uint32_t addr, const uint8_t *data)
 
 bool fl_start_scan(uint32_t addr)
 {
-  if (st != S_IDLE || (addr & (FL_SECTOR - 1u)) || addr >= FL_SIZE) return false;
+  if (!BOARD_HAS_FLASH || st != S_IDLE || (addr & (FL_SECTOR - 1u)) || addr >= FL_SIZE) return false;
   begin_op(4);
   cur_addr = addr;
   off = 0;
@@ -264,7 +266,7 @@ void fl_poll(void)
 
 bool fl_read_page(uint32_t addr, uint8_t *buf, uint32_t n)
 {
-  if (st != S_IDLE || n > FL_PAGE || addr + n > FL_SIZE) return false;
+  if (!BOARD_HAS_FLASH || st != S_IDLE || n > FL_PAGE || addr + n > FL_SIZE) return false;
   if (ll_free_us() < (n > 32u ? SLICE_READ_US : 600u)) { DIAG_INC(fl_blocked); return false; }
   cs_low(); wbyte(0x03); addr3(addr);
   for (uint32_t i = 0; i < n; i++) buf[i] = (uint8_t)rbyte();

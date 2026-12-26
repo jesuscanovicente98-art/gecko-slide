@@ -126,6 +126,13 @@ int main(void)
   for (int i = 0; i < FRAME; i++) flash_mem[FL_SLOT_BASE(3) + i] = (uint8_t)(rand() >> 7);
   frame_crc = up_crc32(0, flash_mem + FL_SLOT_BASE(3), FRAME);
   int bad = 0;
+  if (!BOARD_PANEL_HV) {                        // whatever is asked for: chip ID and OTP are read, nothing else is sent
+    int kinds[] = { K_SPLASH, K_SLOT, K_FILL_WHITE };
+    for (int k : kinds) { bad += run_once("no_hv", k == K_SLOT, 4, k, E_HV_OFF); bad += memcmp(otp, OTP_REAL, 48) != 0; bad += check_log("70\nA4 15 00 01\nA1\n"); }
+    fault = [] { m_otp[0] = 0xFF; }; bad += run_once("no_hv_bad_otp", false, 0, K_FILL_WHITE, E_OTP_MARK);
+    printf("%s\n", bad ? "FAILED" : "ALL OK");
+    return bad != 0;
+  }
   if (PANEL_LINES * PANEL_LINE_BYTES != FRAME || PANEL_FRAME_BYTES != FRAME || PANEL_PIX != 4 * PANEL_LINE_BYTES || FL_SLOT_REC < FRAME || FL_SLOT_REC % 256 || FL_SLOT_REC + 256 > FL_SLOT_SIZE) { printf("FAIL: sizes\n"); bad++; }
   bad += run_once("splash_adv", false, 0, K_SPLASH);
   bad += run_once("splash_conn", true, 4, K_SPLASH);

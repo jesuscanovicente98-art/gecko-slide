@@ -16,6 +16,7 @@
 #include "ble_ctl.h"
 #include "ble_sys.h"
 #include "ble_acc.h"
+#include "ble_board.h"
 #include "ble_nfc.h"
 #include "ble_up.h"
 #include "ble_ota.h"
@@ -181,7 +182,9 @@ void app_init(void)
   ll_init(h);
   g_diag.stage = 2;
   slide_init();            // external flash, settings, slot table, Bluetooth TX power
-  { uint8_t eui[8]; sys_eui64(eui); acc_init(eui, slide_secret()); acc_open(0, ACC_BOOT_S); }     // identity needs the secret from the settings flash
+  { uint8_t eui[8]; sys_eui64(eui); acc_init(eui, slide_secret()); acc_open(0, ACC_BOOT_S);
+    // without NFC, being at the tag is shown by powering it up (or by its reset pin); a watchdog or software reset does not count
+    if (!BOARD_HAS_NFC && (sys_reset_cause() & (SYS_RST_POR | SYS_RST_PIN))) acc_danger_arm_for(0, ACC_BOOT_S); }     // identity needs the secret from the settings flash
   panel_start();           // boot splash on the e-paper panel (non-blocking, about 30 s, advertising runs meanwhile)
   sys_watchdog_start();    // from here on the main loop has to run: it feeds the watchdog
 }

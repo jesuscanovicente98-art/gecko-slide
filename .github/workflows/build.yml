@@ -31,8 +31,8 @@ jobs:
           path: out
           if-no-files-found: error
 
-  # Compile check of the complete firmware. Its images are NOT published on this branch: they drive the flash, the NFC chip and the
-  # panel's high voltage, and the pins are not verified on the 2.6" board yet.
+  # Compile check of the complete firmware. Its images are NOT published on this branch: the probe comes first. Flash, NFC and the
+  # panel's high voltage are off in ble_board.h until the pins are verified on the 2.6" board.
   firmware:
     runs-on: ubuntu-24.04
     steps:

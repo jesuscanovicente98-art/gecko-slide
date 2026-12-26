@@ -24,6 +24,7 @@ void acc_open(uint32_t now_s, uint32_t secs); // open the window until at least 
 bool acc_is_open(uint32_t now_s);
 uint32_t acc_left_s(uint32_t now_s);          // seconds left (0 = closed)
 void acc_danger_arm(uint32_t now_s);          // a tap: dangerous commands are allowed for ACC_DANGER_S seconds
+void acc_danger_arm_for(uint32_t now_s, uint32_t secs);   // the same for another time (boards without NFC: after power-up, see app_init)
 bool acc_danger_ok(uint32_t now_s);
 
 #endif

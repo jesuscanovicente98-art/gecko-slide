@@ -1,6 +1,7 @@
 // SES V300: NFC chip over I2C, see ble_nfc.h
 #include <string.h>
 #include "ble_nfc.h"
+#include "ble_board.h"
 #include "ble_ll.h"
 #include "em_device.h"
 #include "rail.h"
@@ -59,7 +60,7 @@ bool nfc_changed(void) { bool c = nf_changed; nf_changed = false; return c; }
 bool nfc_tap_take(void) { if (!tap_pending) return false; tap_pending = 0; return true; }
 uint8_t nfc_tap_count(void) { return tap_count; }
 bool nfc_tap_running(void) { return ns == NS_TAP || ns == NS_TAP_UP; }
-void nfc_tap_enable(bool on) { tap_en = on; }
+void nfc_tap_enable(bool on) { tap_en = on && BOARD_HAS_NFC; }
 void nfc_hold(bool hold) { tap_hold = hold; }
 
 static uint32_t get_mode(int p, int n) { return n < 8 ? (GPIO->P[p].MODEL >> (n * 4)) & 0xFu : (GPIO->P[p].MODEH >> ((n - 8) * 4)) & 0xFu; }
@@ -274,6 +275,7 @@ void nfc_reset(void) { nfc_stop(); }
 
 void nfc_deep_prep(bool enter)
 {
+  if (!BOARD_HAS_NFC) return;
   if (enter) {
     fd_irq_pending = false;
     if (ns == NS_TAP || ns == NS_TAP_UP) {
@@ -306,6 +308,7 @@ void nfc_deep_prep(bool enter)
 
 static bool begin(uint8_t mode)
 {
+  if (!BOARD_HAS_NFC) return false;
   nfc_stop();
   memset(&nf, 0, sizeof(nf));
   nf.state = 1; nf.mode = mode;

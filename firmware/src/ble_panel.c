@@ -6,6 +6,7 @@
 // Waits (timers, BUSY) do not block: every call of panel_poll() does one step.
 #include <string.h>
 #include "ble_panel.h"
+#include "ble_board.h"
 #include "ble_splash.h"
 #include "ble_diag.h"
 #include "ble_ll.h"
@@ -34,7 +35,8 @@
 // ---- error codes (g_diag.pn_err); 4 is not used by this panel, the numbers of the others are kept
 enum {
   E_NONE = 0, E_RESET = 1, E_CHIP = 2, E_OTP_ADDR = 3, E_OTP_MARK = 5, E_INIT_RESET = 6, E_A5 = 7,
-  E_DCDC_ON = 8, E_REFRESH = 9, E_DCDC_OFF = 10, E_FLASH = 11, E_OTP_RES = 12
+  E_DCDC_ON = 8, E_REFRESH = 9, E_DCDC_OFF = 10, E_FLASH = 11, E_OTP_RES = 12,
+  E_HV_OFF = 13                   // not a fault: the panel was recognised, but BOARD_PANEL_HV is 0
 };
 
 // ---- offsets in the OTP block
@@ -297,6 +299,7 @@ static void run(void)
       sda_output();
       if (otp[0] != 0xA5) { fail(E_OTP_MARK); break; }
       if (memcmp(otp + O_TRES, res, 4) != 0) { fail(E_OTP_RES); break; }   // the 1.54" and 2.13" panels have the same chip ID
+      if (!BOARD_PANEL_HV) { fail(E_HV_OFF); break; }
       start_reset(S_INIT_A, E_INIT_RESET);      // leaves the read mode
       break;
     }

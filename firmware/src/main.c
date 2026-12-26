@@ -10,6 +10,7 @@
 #include "em_cmu.h"
 #include "em_gpio.h"
 #include "ble_nfc.h"
+#include "ble_board.h"
 
 void app_init(void);
 void app_process_action(void);
@@ -29,6 +30,7 @@ void GPIO_EVEN_IRQHandler(void)
 
 static void pa8_exti(bool en)
 {
+  if (!BOARD_HAS_NFC) return;
   CMU_ClockEnable(cmuClock_GPIO, true);
   if (en) {
     GPIO_PinModeSet(gpioPortA, 8, gpioModeInputPullFilter, 1);

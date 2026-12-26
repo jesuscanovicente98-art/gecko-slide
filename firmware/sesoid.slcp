@@ -24,6 +24,7 @@ include:
   - {path: ble_acc.h}
   - {path: ble_att.h}
   - {path: ble_batt.h}
+  - {path: ble_board.h}
   - {path: ble_ctl.h}
   - {path: ble_diag.h}
   - {path: ble_flash.h}

@@ -8,6 +8,7 @@ struct Reg {
   Reg &operator=(uint32_t x) { sim_wr(id, x); return *this; }
   operator uint32_t() const { return sim_rd(id); }
   Reg &operator|=(uint32_t x) { sim_wr(id, sim_rd(id) | x); return *this; }
+  Reg &operator&=(uint32_t x) { sim_wr(id, sim_rd(id) & x); return *this; }
 };
 struct PortRegs { Reg MODEL, MODEH, DOUT, DIN; };
 struct GpioT { PortRegs P[4]; PortRegs P_SET[4]; PortRegs P_CLR[4]; };

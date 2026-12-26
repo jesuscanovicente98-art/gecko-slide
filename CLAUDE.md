@@ -14,7 +14,7 @@ enviarle imágenes por Bluetooth LE desde una web y actualizar el firmware por B
 - Solo 3,3 V en la etiqueta. Nunca 5 V (pines 2 y 4 de la Pi). Sin pilas mientras esté conectada.
 - Desenchufar la Pi antes de tocar cables. Nada de pilas de litio sueltas en los montajes: ya hubo un incendio.
 - No grabar binarios hechos para otras etiquetas (SESoid 5,9", OEPL 7,4", Solum).
-- No grabar todavía el firmware completo de esta rama: maneja la flash, el NFC y la alta tensión con pines SIN COMPROBAR.
+- No grabar todavía el firmware completo de esta rama: primero el lector mínimo. No activar nada en `ble_board.h` sin haber comprobado sus pines.
 - Orden: leer el estado; después el lector mínimo o un LED; después la pantalla; la radio al final.
 
 ## Estado (26-12-2026)
@@ -23,7 +23,7 @@ Código (probado solo con simulaciones en el PC, nada en la etiqueta):
 - [x] Tamaños de imagen y de espacios en la flash externa; imagen de arranque de 296 x 152
 - [x] `probe/`: lector mínimo en RAM y configuración de OpenOCD
 - [ ] Web (`docs/`) y sus pruebas: siguen siendo las de 5,9". No sirven con este firmware
-- [ ] Desactivar flash y NFC en el firmware completo
+- [x] `firmware/inc/ble_board.h`: flash externa, NFC y alta tensión desactivados en el firmware completo hasta comprobar los pines
 
 Hardware:
 - [ ] Raspberry Pi OS 64-bit en la Pi 3: grabándose la tarjeta
@@ -75,7 +75,11 @@ Referencia: https://github.com/DocBigs-Lab/ses-imagotag-bwr-epaper (`src/Epd266Y
 - Las líneas se leen de la flash de 38 en 38 bytes, aunque crucen páginas.
 - Espacios de la flash externa: 0x3000 bytes cada uno, registro en 0x2C00.
 - Temperatura: valor fijo o sensor del chip, limitada a 0-50 °C. No se lee la del panel (sin comprobar).
-- Sin flash externa habría que reubicar también los ajustes y la clave de identidad, no solo las imágenes.
+- `BOARD_PANEL_HV 0`: cada actualización lee identificador y OTP y termina con el error 13 (panel reconocido, alta tensión desactivada).
+- `BOARD_HAS_FLASH 0`: sin imágenes; los ajustes se pierden al reiniciar y la dirección y el nombre Bluetooth cambian en cada arranque.
+  Si la placa no lleva flash, habrá que guardar ajustes, clave de identidad e imagen en otro sitio.
+- `BOARD_HAS_NFC 0`: sin toques. La OTA y el reinicio, que SESoid autoriza con un toque, se permiten 180 s tras dar corriente o usar RESETn.
+  Pasado ese tiempo la etiqueta deja de anunciarse por Bluetooth hasta volver a darle corriente.
 
 ## Compilación y pruebas
 - Pruebas en el PC: `sh tests/host/build_panel_test.sh` (y las demás `build_*_test.sh`), `sh probe/test/run.sh`.
