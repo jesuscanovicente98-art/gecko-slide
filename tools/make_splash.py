@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Builds firmware/inc/ble_splash_data.h (720x256 landscape boot splash:
+"""Builds firmware/inc/ble_splash_data.h (296x152 landscape boot splash:
 4-color SVG logo on the left, white split-style title, white footer).
 Requires Pillow and rsvg-convert (librsvg2-bin) when --logo is given.
 """
 import argparse, os, subprocess, tempfile
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-W_PANEL, H_PANEL = 720, 256
+W_PANEL, H_PANEL = 296, 152
 TITLE = "GECKO SLIDE"
 FOOT_TEXT = "steanlab"
 INTER_BLACK = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
-SUB_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf"
+SUB_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Panel 2-bit palette codes: 0 black, 1 white, 2 yellow, 3 red
@@ -40,9 +40,9 @@ def render_foot(text, path, max_w, size0):
 
 def split_title(max_w):
     S = 3
-    size = 78
-    sp = -1
-    space = -4
+    size = 32
+    sp = 0
+    space = -2
     fb = ImageFont.truetype(INTER_BLACK, size * S)
     adv = [fb.getlength(c) for c in TITLE]
     w = int(sum(adv) / S + sp * (len(TITLE) - 1) + 40) + 20
@@ -55,7 +55,7 @@ def split_title(max_w):
         x += ad + sp * S - (space * S if c == " " else 0)
     im = big.resize((big.width // S, big.height // S), Image.LANCZOS).point(lambda v: 255 if v >= 128 else 0)
     im = im.crop(im.getbbox())
-    sh = 6
+    sh = 3
     if im.width + sh > max_w:
         nw = max_w - sh
         im = im.resize((nw, int(im.height * nw / im.width)), Image.LANCZOS).point(lambda v: 255 if v >= 128 else 0)
@@ -150,20 +150,20 @@ def emit_array(f, name, data):
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--logo", default=os.path.join(HERE, "splash_logo.svg"))
-ap.add_argument("--logo-h", type=int, default=106)
+ap.add_argument("--logo-h", type=int, default=56)
 ap.add_argument("--preview", default=None)
 ap.add_argument("--out", default=os.path.join(HERE, "..", "firmware", "inc", "ble_splash_data.h"))
 a = ap.parse_args()
 
-MARGIN = 32
-GAP = 26
+MARGIN = 12
+GAP = 10
 has_logo = bool(a.logo and os.path.exists(a.logo))
 logo = render_svg_logo(a.logo, a.logo_h) if has_logo else None
 
 max_title_w = W_PANEL - 2 * MARGIN - (logo.width + GAP if logo is not None else 0)
 title = split_title(max_title_w)
 
-cy = H_PANEL // 2 - 12
+cy = H_PANEL // 2 - 8
 if logo is not None:
     total_w = logo.width + GAP + title.width
     lx = (W_PANEL - total_w) // 2
@@ -175,9 +175,9 @@ else:
 
 ty = cy - title.height // 2
 
-foot = render_foot(FOOT_TEXT, SUB_FONT, W_PANEL - 2 * MARGIN, 22)
+foot = render_foot(FOOT_TEXT, SUB_FONT, W_PANEL - 2 * MARGIN, 13)
 fx = lx if logo is not None else tx
-fy = H_PANEL - 20 - foot.height
+fy = H_PANEL - 10 - foot.height
 
 if a.preview:
     rgb = Image.new("RGB", (W_PANEL, H_PANEL), PAL[0])

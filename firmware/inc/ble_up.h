@@ -3,7 +3,7 @@
 // Everything is in pages of 256 bytes, sent as 16 chunks of 16 bytes. All multi-byte values are little endian.
 // Phone -> tag (writes to the RX characteristic, first byte = opcode; opcodes 0x01..0x03 are the old stage-2 tests):
 //   10 mode total(4) [slot] BEGIN  mode 0 = RAM sink (data is only counted and checksummed); mode 1 = write to external flash slot 1..10
-//                                  (slot n = (n - 1) * 0xC000, at most 46 080 bytes; the record sector is erased first, then the image sectors, then the answer comes)
+//                                  (slot n = (n - 1) * 0x3000, at most 0x2C00 bytes, a frame has 11 248; the record sector is erased first, then the image sectors, then the answer comes)
 //   11 idx(2) data(16)      CHUNK  idx = 16-byte chunk number from the start of the image; idempotent (may be repeated)
 //   12 page(2)              PAGE   the phone has sent all chunks of this page: the tag checks them and commits the page
 //   13                      END    all pages sent: the tag answers with the CRC32 of the whole image
@@ -20,7 +20,7 @@
 //   93 page(2) mask(2)      page incomplete: bit n set = chunk n was received; the phone repeats the missing chunks and the PAGE message
 //   94 status crc(4) total(4)  END answer (status 0 = all pages committed and, in flash mode, the record is written; 1 = pages missing; 2 = storage error)
 //   A4 slot status total(4) crc(4)  slot verify answer (0 = flash content matches the record, 1 = no valid record, 2 = CRC differs, 9 = busy/bad slot)
-// The record (page at slot + 0xB400, right behind the frame): 'SLD1', total(4), crc32(4), flags(4); it is written last, so an interrupted upload leaves the slot invalid.
+// The record (page at slot + 0x2C00, right behind the frame): 'SLD1', total(4), crc32(4), flags(4); it is written last, so an interrupted upload leaves the slot invalid.
 //   A0 jedec(3) sr1 sr2 sr3 ; A1/A2 result busy_us(4) sr_first sr_last sr_wel nonff(2) ; A3 result nonff(4)
 #ifndef BLE_UP_H
 #define BLE_UP_H

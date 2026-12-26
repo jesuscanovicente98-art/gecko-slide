@@ -106,7 +106,7 @@ int main(void)
   for (int i = 1; i <= 10; i++) CHECK(!slide_slot(i)->show, "slot %d should be empty", i);
 
   // slots 2, 4, 5 are complete frames, slot 6 is a 10 KB test upload, slot 1 has a record with a bad size
-  make_record(2, 46080, 0x11111111); make_record(4, 46080, 0x22222222); make_record(5, 46080, 0x33333333); make_record(6, 10240, 0x44444444); make_record(1, 0x20000, 5); make_record(10, 46080, 0x55555555); make_record(8, 46081, 7);
+  make_record(2, 11248, 0x11111111); make_record(4, 11248, 0x22222222); make_record(5, 11248, 0x33333333); make_record(6, 10240, 0x44444444); make_record(1, 0x20000, 5); make_record(10, 11248, 0x55555555); make_record(8, 11265, 7);
   slide_rescan(); tick(400);                                // the first entry (with the new secret) is being saved at the same time
   CHECK(!slide_scanning(), "scan did not finish");
   CHECK(slide_slot(2)->show && slide_slot(4)->show && slide_slot(5)->show, "complete slots not recognised");

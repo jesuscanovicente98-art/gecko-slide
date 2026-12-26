@@ -5,6 +5,34 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Read-only panel probe for the 2.6" tag (probe/README.md): the only binary of this branch that is meant for the tag
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-arm-none-eabi
+      - name: Host test
+        run: sh probe/test/run.sh
+      - name: Device headers (Gecko SDK 4.4.1)
+        run: |
+          GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --filter=blob:none --sparse -b v4.4.1 https://github.com/SiliconLabs/gecko_sdk.git gecko_sdk
+          git -C gecko_sdk sparse-checkout set platform/Device/SiliconLabs/EFR32FG22 platform/CMSIS/Core/Include
+      - name: Build
+        run: |
+          make -C probe GSDK="$PWD/gecko_sdk"
+          arm-none-eabi-size probe/probe.elf
+          mkdir -p out/probe && cp -r probe/probe.elf probe/decode.py probe/openocd probe/README.md LICENSE out/probe/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-gu140
+          path: out
+          if-no-files-found: error
+
+  # Compile check of the complete firmware. Its images are NOT published on this branch: they drive the flash, the NFC chip and the
+  # panel's high voltage, and the pins are not verified on the 2.6" board yet.
   firmware:
     runs-on: ubuntu-24.04
     steps:
@@ -167,10 +195,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gecko-slide-${{ env.FW_VER || 'build' }}
+          name: solo-informe-compilacion
           path: |
-            bootloader/gecko-slide-boot-*.bin
-            firmware/gecko-slide-*.bin
-            firmware/gecko-slide-*.elf
             firmware/size.txt
             firmware/build.log

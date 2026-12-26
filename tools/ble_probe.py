@@ -144,16 +144,17 @@ def show(d, prev_hb=[None]):
         print('flash test: op %d result %s | JEDEC %06x SR %06x | BUSY %d us | waited for radio-free time %d times | tests ok %d, failed %d' % (
             d['fl_op'], {0: 'ok', 1: 'BUSY timeout', 2: 'not blank', 3: 'no WEL', 4: 'verify differs', 5: 'bad parameter', 255: 'running'}.get(d['fl_result'], d['fl_result']),
             d['fl_jedec'], d['fl_sr'], d['fl_busy_us'], d['fl_blocked'], d['fl_pages_ok'], d['fl_pages_bad']))
-        PN = {0: 'idle/not started', 9: 'chip ID', 16: 'sending image', 17: 'DC/DC on', 18: 'REFRESH (about 19 s)', 27: 'FINISHED'}
+        PN = {0: 'idle/not started', 14: 'sending image', 15: 'DC/DC on', 16: 'REFRESH (about 22 s)', 20: 'FINISHED'}
         for k in (1, 2, 3): PN[k] = 'power on'
         for k in range(4, 9): PN[k] = 'reset'
-        for k in range(10, 14): PN[k] = 'reading OTP'
-        for k in (14, 15): PN[k] = 'panel init'
-        for k in range(19, 25): PN[k] = 'stopping DC/DC (about 7 s)'
-        for k in (25, 26): PN[k] = 'power off'
-        PE = {0: 'none', 1: 'BUSY stays low after reset', 2: 'chip ID is not 0x0D04', 3: 'OTP address: BUSY timeout', 4: 'OTP end: BUSY timeout', 5: 'OTP marker missing',
-              6: 'BUSY stays low after the 2nd reset', 7: 'init (A5): BUSY timeout', 8: 'DC/DC on: BUSY timeout', 9: 'refresh: BUSY timeout', 10: 'DC/DC off: BUSY timeout'}
-        print('panel: %s (state %d) | error: %s | image line %d of 720 | chip ID 0x%04x | refresh took %d ms | total %d ms' % (
+        for k in (9, 10, 11): PN[k] = 'reading OTP'
+        for k in (12, 13): PN[k] = 'panel init'
+        PN[17] = 'stopping DC/DC'
+        for k in (18, 19): PN[k] = 'power off'
+        PE = {0: 'none', 1: 'BUSY stays low after reset', 2: 'chip ID is not 0x8302', 3: 'OTP address: BUSY timeout', 5: 'OTP marker missing',
+              6: 'BUSY stays low after the 2nd reset', 7: 'init (A5): BUSY timeout', 8: 'DC/DC on: BUSY timeout', 9: 'refresh: BUSY timeout', 10: 'DC/DC off: BUSY timeout',
+              11: 'external flash does not answer', 12: 'resolution in the OTP is not 152 x 296'}
+        print('panel: %s (state %d) | error: %s | image line %d of 296 | chip ID 0x%04x | refresh took %d ms | total %d ms' % (
             PN.get(d['pn_state'], d['pn_state']), d['pn_state'], PE.get(d['pn_err'], d['pn_err']), d['pn_line'], d['pn_chip'], d['pn_refresh_ms'], d['pn_t_ms']))
         PS = {0: 'none', 1: 'splash', 2: 'slot', 3: 'fill'}
         RC = {0: 'power-on', 1: 'RESET pin', 2: 'EM4', 3: 'watchdog', 4: 'brown-out', 5: 'lockup', 6: 'software'}

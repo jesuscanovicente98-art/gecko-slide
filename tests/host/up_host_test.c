@@ -96,19 +96,19 @@ static int run(uint32_t total, int p_loss_chunk, int seed, int mode)
 }
 int main(void)
 {
-  int bad = 0; uint32_t sizes[] = { 1, 16, 17, 255, 256, 257, 4096, 4097, 46080, 46081, 61440 };
+  int bad = 0; uint32_t sizes[] = { 1, 16, 17, 255, 256, 257, 4096, 4097, 11248, 11264, 11265, 46080 };
   for (unsigned s = 0; s < sizeof(sizes) / sizeof(*sizes); s++)
     for (int loss = 0; loss <= 30; loss += 10)
       for (int mode = 1; mode <= 1; mode++) for (int seed = 1; seed <= 3; seed++) { if (mode && sizes[s] > FL_SLOT_REC) continue; int r = run(sizes[s], loss, seed, mode); if (r) { printf("FAIL size %u loss %d seed %d mode %d code %d\n", sizes[s], loss, seed, mode, r); bad++; } }
   { // flash BEGIN refuses what does not fit the slot or a slot out of range
     up_reset(); nh = nt = 0;
-    uint8_t b1[7] = { 0x10, 1, 0x01, 0xB4, 0, 0, 3 };               // 46 081 bytes
+    uint8_t b1[7] = { 0x10, 1, 0x01, 0x2C, 0, 0, 3 };               // 11 265 bytes
     up_write(b1, 7); if (nt != 1 || nq[0][1] != 1) { printf("FAIL: oversize accepted\n"); bad++; }
     up_reset(); nh = nt = 0;
-    uint8_t b2[7] = { 0x10, 1, 0x00, 0xB4, 0, 0, 11 };
+    uint8_t b2[7] = { 0x10, 1, 0xF0, 0x2B, 0, 0, 11 };
     up_write(b2, 7); if (nt != 1 || nq[0][1] != 1) { printf("FAIL: slot 11 accepted\n"); bad++; }
     up_reset(); nh = nt = 0;
-    uint8_t b3[7] = { 0x10, 1, 0x00, 0xB4, 0, 0, 0 };
+    uint8_t b3[7] = { 0x10, 1, 0xF0, 0x2B, 0, 0, 0 };
     up_write(b3, 7); if (nt != 1 || nq[0][1] != 1) { printf("FAIL: slot 0 accepted\n"); bad++; }
   }
   { // erase all slots: every record sector is erased, frames are left, a refused command changes nothing

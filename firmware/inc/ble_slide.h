@@ -1,4 +1,4 @@
-// SES V300 (not badge154): slideshow logic. Slide slots 1..10 of the external flash (see ble_up.h) hold raw 46 080 byte panel frames;
+// SES V300 (not badge154): slideshow logic. Slide slots 1..10 of the external flash (see ble_up.h) hold raw 11 248 byte panel frames;
 // this module knows which slots are valid, keeps the settings (persisted in the settings sector 0x7F000 of the flash, as an append-only
 // log of 16 entries, so a new save normally costs one page write and one erase per 16 saves), and every `interval` minutes
 // shows the next slide with ble_panel.c. It also answers "show slot n now" / "next" from the phone (ble_ctl.c).
@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define SLIDE_FRAME_BYTES 46080u
+#define SLIDE_FRAME_BYTES 11248u
 
 typedef struct {
   uint8_t  enabled;        // 1 = change the slide automatically
@@ -27,7 +27,7 @@ typedef struct {
 
 typedef struct {
   bool     valid;          // a record 'SLD1' is present
-  bool     show;           // valid and a complete frame (46 080 bytes): can be shown
+  bool     show;           // valid and a complete frame (11 248 bytes): can be shown
   uint32_t total;
   uint32_t crc;
 } slot_info_t;

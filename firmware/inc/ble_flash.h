@@ -11,8 +11,8 @@
 #define FL_SECTOR      4096u
 #define FL_PAGE        256u
 #define FL_SLOTS       10u          // slide slots 1..10, raw frames without compression
-#define FL_SLOT_SIZE   0xC000u      // 12 sectors per slot: slot n lies at (n-1) * 0xC000 (slots end at 0x78000)
-#define FL_SLOT_REC    0xB400u      // the record page sits right behind the 46 080 byte frame (inside the 12th sector)
+#define FL_SLOT_SIZE   0x3000u      // 3 sectors per slot: slot n lies at (n-1) * 0x3000 (slots end at 0x1E000)
+#define FL_SLOT_REC    0x2C00u      // the record page sits right behind the 44 pages of the 11 248 byte frame (inside the 3rd sector)
 #define FL_SLOT_BASE(n) ((uint32_t)((n) - 1u) * FL_SLOT_SIZE)
 #define FL_TEST_LO     0x78000u     // blank area 0x78000..0x7DFFF (6 sectors)
 #define FL_TEST_END    0x7E000u

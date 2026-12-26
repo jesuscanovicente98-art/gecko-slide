@@ -1,7 +1,9 @@
-// SES V300 (not badge154): e-paper panel update as a non-blocking state machine, see ble_panel.h.
-// The command sequence is the one of epd_probe/ramtest/panel_draw.c (ran on this tag): power on, reset, OTP read (chip ID 0x0D04),
-// initialisation from the OTP, image on command 0x10 (generated line by line), DC/DC on (0x04), refresh (0x12),
-// then the mandatory DC/DC stop sequence and power off. Waits (timers, BUSY) do not block: every call of panel_poll() does one step.
+// SES V300 2.6" BWRY (GU140): e-paper panel update as a non-blocking state machine, see ble_panel.h.
+// Panel: Pervasive Displays E2266QS0F9 (152 x 296, controller ID 0x8302). The order of the commands is the one of Epd266Y.cpp
+// (DocBigs-Lab/ses-imagotag-bwr-epaper, MIT; runs on that panel): power on, reset, chip ID, OTP read, initialisation from the OTP,
+// image on command 0x10, DC/DC on (0x04), refresh (0x12), DC/DC off (0x02), power off. The high voltage is only switched on when
+// chip ID, OTP marker and the resolution in the OTP are all right.
+// Waits (timers, BUSY) do not block: every call of panel_poll() does one step.
 #include <string.h>
 #include "ble_panel.h"
 #include "ble_splash.h"
@@ -13,11 +15,12 @@
 #include "rail.h"
 #include "em_device.h"
 
-#define HALF_US        2u         // SPI clock half period; the panel accepted 2 us .. 200 us (README), 2 us is the fastest verified
-#define STEP_FREE_US   5000u      // while connected a step that touches the SPI needs this much radio-free time (longest step: OTP read ~4 ms)
-#define IMG_LINES_ADV  2          // lines per call while advertising (about 2 ms each)
+#define HALF_US        2u         // SPI clock half period
+#define STEP_FREE_US   5000u      // while connected a step that touches the SPI needs this much radio-free time (longest step: OTP read ~2 ms)
+#define IMG_LINES_ADV  2          // lines per call while advertising (about 1.5 ms each)
+#define BUSY_STABLE_US 50000u     // BUSY must stay high this long: after a reset it goes high for about 1 ms, low, and really high after about 50 ms
 
-// ---- pins
+// ---- pins (as on the V300 5.9" and 7.4" tags; NOT verified on the 2.6" board yet)
 #define PORT_C   2
 #define SDA_PIN  0
 #define SCLK_PIN 1
@@ -28,20 +31,24 @@
 #define BUSY_PORT 0
 #define BUSY_PIN  7
 
-// ---- error codes (g_diag.pn_err)
+// ---- error codes (g_diag.pn_err); 4 is not used by this panel, the numbers of the others are kept
 enum {
-  E_NONE = 0, E_RESET = 1, E_CHIP = 2, E_OTP_ADDR = 3, E_OTP_END = 4, E_OTP_MARK = 5, E_INIT_RESET = 6, E_A5 = 7,
-  E_DCDC_ON = 8, E_REFRESH = 9, E_DCDC_OFF = 10, E_FLASH = 11
+  E_NONE = 0, E_RESET = 1, E_CHIP = 2, E_OTP_ADDR = 3, E_OTP_MARK = 5, E_INIT_RESET = 6, E_A5 = 7,
+  E_DCDC_ON = 8, E_REFRESH = 9, E_DCDC_OFF = 10, E_FLASH = 11, E_OTP_RES = 12
 };
 
-typedef enum {
+// ---- offsets in the OTP block
+#define OTP_BYTES 48
+enum { O_PWR = 16, O_PSR = 17, O_TRES = 19, O_BTST = 23, O_PFS = 30, O_E7 = 33, O_CDI = 39, O_TCON = 40, O_E3 = 42, O_4D = 43, O_B4 = 44, O_B5 = 45 };
+
+typedef enum {                    // tools/ble_probe.py knows these numbers
   S_IDLE = 0,
   S_PWR_A, S_PWR_B, S_PWR_C,
   S_RST1, S_RST2, S_RST3, S_RST4, S_RST5,
-  S_CHIP, S_OTP_RD, S_OTP_R1, S_OTP_R2, S_OTP_END,
+  S_CHIP, S_CHIP_RD, S_OTP_RD,
   S_INIT_A, S_INIT_B,
   S_IMG, S_ON, S_REFRESH,
-  S_STOP_A, S_STOP_B, S_STOP_C, S_STOP_D, S_STOP_E, S_STOP_F,
+  S_STOP,
   S_OFF_A, S_OFF_B,
   S_DONE
 } pstate_t;
@@ -51,6 +58,8 @@ typedef enum { W_NONE = 0, W_TIME, W_BUSY } wait_t;
 static pstate_t st = S_IDLE;
 static wait_t wk;
 static uint32_t t_end;          // end of the current wait (RAIL time, us)
+static bool busy_was_high;      // BUSY was high at the last look, since t_high
+static uint32_t t_high;
 static uint8_t busy_err;        // error to record when the BUSY wait times out
 static bool busy_soft;          // on timeout only record the error and go on (DC/DC stop sequence)
 static pstate_t rst_ret;        // where the reset sequence returns to
@@ -58,7 +67,7 @@ static uint8_t rst_err;
 static uint8_t err;
 static bool dcdc_on;
 static int img_line;
-static uint8_t otp[112];
+static uint8_t otp[OTP_BYTES];
 static uint32_t t_start, t_refresh;
 
 // what is drawn
@@ -69,10 +78,6 @@ static uint32_t slot_crc, run_crc, n_done, last_ms;
 static int8_t temp_c = 25;
 static bool auto_temp;           // take the temperature from the chip sensor
 static int8_t temp_used = 25;
-static int8_t temp_sensor;        // the panel's own reading of the last update
-static bool temp_sensor_ok;
-static uint8_t pg[256];             // slot streaming: one flash page = 4 panel lines
-static int pg_idx;
 static uint32_t t_flash_wait;       // first failed flash read of the current stall (0 = none)
 static bool img_open;
 static bool inited;
@@ -124,7 +129,7 @@ static void set_mode(int port, int pin, uint32_t mode)
   }
 }
 
-static void sda_input(void) { set_mode(PORT_C, SDA_PIN, 1); }
+static void sda_input(void) { pc_set(SDA_PIN); set_mode(PORT_C, SDA_PIN, 2); }      // input with pull-up: without a panel all reads give FF
 static void sda_output(void) { pc_clr(SDA_PIN); set_mode(PORT_C, SDA_PIN, 4); }
 
 // SPI mode 0, MSB first
@@ -140,7 +145,7 @@ static void wbyte(uint32_t b)
   pc_clr(SCLK_PIN);
 }
 
-// SDA must be an input; sampled after the rising edge, as verified on the tag
+// SDA must be an input; sampled after the rising edge, the clock ends low (left high, the controller shifts the next byte by one bit)
 static uint32_t rbyte(void)
 {
   uint32_t v = 0;
@@ -155,32 +160,24 @@ static uint32_t rbyte(void)
   return v;
 }
 
+// one byte in a CS pulse of its own, as the ID and OTP reads want it
+static void cs_high(void) { delay_cycles(half_cycles); pc_set(CS_PIN); delay_cycles(half_cycles); }
+static void cmd_byte(uint32_t c) { pc_clr(DC_PIN); pc_clr(CS_PIN); wbyte(c); cs_high(); pc_set(DC_PIN); }
+static void data_byte(uint32_t b) { pc_clr(CS_PIN); wbyte(b); cs_high(); }
+static uint8_t read_byte(void) { pc_clr(CS_PIN); uint8_t v = (uint8_t)rbyte(); cs_high(); return v; }
+
+// command in one CS pulse, all its data in a second one
 static void cmd(uint32_t c, const uint8_t *d, uint32_t n)
 {
-  pc_clr(CS_PIN);
-  pc_clr(DC_PIN);
-  wbyte(c);
+  cmd_byte(c);
   if (n) {
-    pc_set(DC_PIN);
+    pc_clr(CS_PIN);
     for (uint32_t i = 0; i < n; i++) wbyte(d[i]);
+    cs_high();
   }
-  pc_set(CS_PIN);
-  pc_set(DC_PIN);
 }
 
 static void cmd1(uint32_t c, uint32_t v) { uint8_t b = (uint8_t)v; cmd(c, &b, 1); }
-
-static uint16_t read_cmd16(uint8_t c)
-{
-  pc_clr(CS_PIN); pc_clr(DC_PIN);
-  wbyte(c);
-  pc_set(DC_PIN);
-  sda_input();
-  uint32_t v = (rbyte() << 8) | rbyte();
-  sda_output();
-  pc_set(CS_PIN); pc_set(DC_PIN);
-  return (uint16_t)v;
-}
 
 // ---- waits
 static void wait_ms(uint32_t ms, pstate_t next)
@@ -194,6 +191,7 @@ static void wait_busy(uint32_t ms, pstate_t next, uint8_t e, bool soft)
 {
   wk = W_BUSY;
   t_end = RAIL_GetTime() + ms * 1000u;
+  busy_was_high = false;
   busy_err = e;
   busy_soft = soft;
   st = next;
@@ -206,7 +204,7 @@ static void fail(uint8_t e)
   pc_set(CS_PIN);
   pc_set(DC_PIN);
   wk = W_NONE;
-  st = dcdc_on ? S_STOP_A : S_OFF_A;
+  st = dcdc_on ? S_STOP : S_OFF_A;
 }
 
 static void start_reset(pstate_t ret, uint8_t e)
@@ -216,20 +214,14 @@ static void start_reset(pstate_t ret, uint8_t e)
   st = S_RST1;
 }
 
-// one panel line (64 bytes) of the current picture as the source holds it; false = not available right now (flash busy)
+// one panel line of the current picture as the source holds it; false = not available right now (flash busy)
 static bool get_line_src(int l, uint8_t *out)
 {
   switch (src) {
-    case PSRC_SLOT: {
-      int pi = l >> 2;
-      if (pg_idx != pi) {
-        if (!fl_read_page(FL_SLOT_BASE(slot_no) + (uint32_t)pi * 256u, pg, 256u)) return false;
-        pg_idx = pi;
-      }
-      memcpy(out, pg + (l & 3) * PANEL_LINE_BYTES, PANEL_LINE_BYTES);
+    case PSRC_SLOT:                         // read line by line: 38 byte lines do not line up with the 256 byte flash pages (reads may cross them)
+      if (!fl_read_page(FL_SLOT_BASE(slot_no) + (uint32_t)l * PANEL_LINE_BYTES, out, PANEL_LINE_BYTES)) return false;
       run_crc = up_crc32(run_crc, out, PANEL_LINE_BYTES);
       return true;
-    }
     case PSRC_FILL:
       memset(out, (int)(fill_code & 3u) * 0x55, PANEL_LINE_BYTES);
       return true;
@@ -265,7 +257,7 @@ static void run(void)
       wait_ms(200, S_PWR_B);
       break;
     case S_PWR_B:
-      pc_clr(ONOFF_PIN);                       // low = panel on (verified on this tag)
+      pc_clr(ONOFF_PIN);                       // low = panel on
       wait_ms(20, S_PWR_C);
       break;
     case S_PWR_C:
@@ -280,96 +272,73 @@ static void run(void)
     case S_RST4: wait_busy(3000, S_RST5, rst_err, false); break;
     case S_RST5: wait_ms(10, rst_ret); break;
 
-    case S_CHIP: {
-      pc_clr(CS_PIN); pc_clr(DC_PIN);
-      wbyte(0x70);
-      pc_set(DC_PIN);
+    case S_CHIP:
+      cmd_byte(0x70);
+      wait_ms(8, S_CHIP_RD);
+      break;
+    case S_CHIP_RD: {
       sda_input();
-      uint32_t chip = (rbyte() << 8) | rbyte();
+      uint32_t chip = (uint32_t)read_byte() << 8;
+      chip |= read_byte();
       sda_output();
       g_diag.pn_chip = chip;
-      if (chip != 0x0D04u) { fail(E_CHIP); break; }
-      pc_clr(DC_PIN);
-      wbyte(0x90);                              // index only
-      wbyte(0xA2);
-      pc_set(DC_PIN);
-      static const uint8_t a2[5] = { 0x00, 0x15, 0x00, 0x00, 0xE0 };
-      for (int i = 0; i < 5; i++) wbyte(a2[i]);
+      if (chip != 0x8302u && chip != 0x0302u) { fail(E_CHIP); break; }     // Pervasive's library treats both as the same controller
+      cmd_byte(0xA4);
+      data_byte(0x15); data_byte(0x00); data_byte(0x01);
       wait_busy(2000, S_OTP_RD, E_OTP_ADDR, false);
       break;
     }
-    case S_OTP_RD:
-      pc_clr(DC_PIN);
-      wbyte(0x92);
-      pc_set(DC_PIN);
+    case S_OTP_RD: {
+      static const uint8_t res[4] = { PANEL_PIX >> 8, PANEL_PIX & 0xFF, PANEL_LINES >> 8, PANEL_LINES & 0xFF };
+      cmd_byte(0xA1);
       sda_input();
-      (void)rbyte();                            // dummy byte
-      for (int i = 0; i < 112; i++) otp[i] = (uint8_t)rbyte();
+      (void)read_byte();                        // dummy byte
+      for (int i = 0; i < OTP_BYTES; i++) otp[i] = read_byte();
       sda_output();
-      pc_clr(RST_PIN);
-      wait_ms(40, S_OTP_R1);
-      break;
-    case S_OTP_R1: pc_set(RST_PIN); wait_ms(10, S_OTP_R2); break;
-    case S_OTP_R2: wait_busy(2000, S_OTP_END, E_OTP_END, false); break;
-    case S_OTP_END:
-      pc_set(CS_PIN);
       if (otp[0] != 0xA5) { fail(E_OTP_MARK); break; }
-      start_reset(S_INIT_A, E_INIT_RESET);
+      if (memcmp(otp + O_TRES, res, 4) != 0) { fail(E_OTP_RES); break; }   // the 1.54" and 2.13" panels have the same chip ID
+      start_reset(S_INIT_A, E_INIT_RESET);      // leaves the read mode
       break;
+    }
 
-    case S_INIT_A:
-      {
-        int8_t t = temp_c;
-        int16_t dc = sys_temp_dc();
-        bool have_chip = dc != SYS_TEMP_NA;
-        int8_t chip_t = t;
-        if (have_chip) { int v = (dc + (dc >= 0 ? 5 : -5)) / 10; chip_t = (int8_t)(v < -20 ? -20 : v > 60 ? 60 : v); }
-        uint16_t raw = read_cmd16(0x40);            // the panel's own sensor (confirmed on this tag: 0x1800 = 24 C, high byte = whole degrees)
-        int8_t pt = (int8_t)(raw >> 8);
-        temp_sensor_ok = raw != 0x0000u && raw != 0xFFFFu && pt >= -20 && pt <= 60 && (!have_chip || (pt - chip_t < 15 && chip_t - pt < 15));   // implausible or far from the chip value: not used
-        if (temp_sensor_ok) temp_sensor = pt;
-        if (auto_temp) t = temp_sensor_ok ? pt : chip_t;
-        temp_used = t;
-        cmd1(0xE6, (uint8_t)t);
-      }
+    case S_INIT_A: {
+      int t = temp_c;
+      int16_t dc = sys_temp_dc();
+      if (auto_temp && dc != SYS_TEMP_NA) t = (dc + (dc >= 0 ? 5 : -5)) / 10;
+      if (t < 0) t = 0;                         // the range the panel accepts
+      if (t > 50) t = 50;
+      temp_used = (int8_t)t;
       cmd1(0xE0, 0x02);
+      cmd1(0xE6, (uint8_t)t);
       cmd(0xA5, 0, 0);
       wait_busy(2000, S_INIT_B, E_A5, false);
       break;
+    }
     case S_INIT_B:
-      cmd(0x01, otp + 16, 1);
-      cmd(0x00, otp + 26, 2);
-      cmd(0x61, otp + 19, 4);
-      cmd(0x00, otp + 17, 2);                   // PSR
-      cmd(0x06, otp + 23, 3);
-      cmd(0x03, otp + 30, 3);
-      cmd(0xE7, otp + 33, 1);
-      cmd(0x65, otp + 34, 4);
-      cmd(0x30, otp + 38, 1);
-      cmd(0x50, otp + 39, 1);
-      cmd(0x60, otp + 40, 2);
-      cmd(0xE3, otp + 42, 1);
-      cmd1(0xFF, 0xA5);
-      cmd(0xEF, otp + 43, 8);
-      cmd(0xDC, otp + 59, 1);
-      cmd(0xDD, otp + 60, 1);
-      cmd(0xDE, otp + 61, 1);
-      cmd(0xE8, otp + 62, 1);
-      cmd(0xDA, otp + 63, 1);
-      cmd1(0xFF, 0xE3);
+      cmd(0x01, otp + O_PWR, 1);
+      cmd(0x00, otp + O_PSR, 2);
+      cmd(0x03, otp + O_PFS, 3);
+      cmd(0x06, otp + O_BTST, 7);
+      cmd(0x50, otp + O_CDI, 1);
+      cmd(0x60, otp + O_TCON, 2);
+      cmd(0x61, otp + O_TRES, 4);
+      cmd(0xE7, otp + O_E7, 1);
+      cmd(0xE3, otp + O_E3, 1);
+      cmd(0x4D, otp + O_4D, 1);
+      cmd(0xB4, otp + O_B4, 1);
+      cmd(0xB5, otp + O_B5, 1);
       cmd1(0xE9, 0x01);
+      cmd1(0x30, 0x08);
       img_line = 0;
       st = S_IMG;
       break;
 
     case S_IMG: {
-      if (!img_open) {                          // CS stays low for the whole image: nothing else touches the panel meanwhile
-        pc_clr(CS_PIN); pc_clr(DC_PIN);
-        wbyte(0x10);
-        pc_set(DC_PIN);
+      if (!img_open) {                          // CS stays low for all the image data: nothing else touches the panel meanwhile
+        cmd_byte(0x10);
+        pc_clr(CS_PIN);
         img_open = true;
         run_crc = 0;
-        pg_idx = -1;
         rot_run = rotate_cfg;
       }
       int n = ll_connected() ? 1 : IMG_LINES_ADV;
@@ -387,7 +356,7 @@ static void run(void)
       }
       g_diag.pn_line = (uint32_t)img_line;
       if (img_line >= PANEL_LINES) {
-        pc_set(CS_PIN); pc_set(DC_PIN);
+        cs_high();
         img_open = false;
         if (src == PSRC_SLOT && !rot_run && run_crc != slot_crc) g_diag.pn_crc_bad++;     // shown anyway; the number says the flash content was not what the record promised
         st = S_ON;
@@ -397,49 +366,22 @@ static void run(void)
     case S_ON:
       cmd(0x04, 0, 0);
       dcdc_on = true;
-      wait_busy(3000, S_REFRESH, E_DCDC_ON, false);
+      wait_busy(5000, S_REFRESH, E_DCDC_ON, false);
       break;
     case S_REFRESH:
       cmd1(0x12, 0x00);
       t_refresh = RAIL_GetTime();
-      wait_busy(60000, S_STOP_A, E_REFRESH, false);
+      wait_busy(180000, S_STOP, E_REFRESH, false);    // 22.4 s at 23 C, longer when it is cold
       break;
 
-    // DC/DC stop sequence, mandatory after every refresh
-    case S_STOP_A:
+    case S_STOP:                                // DC/DC off, after every refresh and also after a failed one
       if (t_refresh) g_diag.pn_refresh_ms = (RAIL_GetTime() - t_refresh) / 1000u;
       cmd1(0x02, 0x00);
-      wait_busy(5000, S_STOP_B, E_DCDC_OFF, true);
-      break;
-    case S_STOP_B: {
-      static const uint8_t p0[3] = { 0x07, 0x2B, 0x01 };
-      cmd(0x00, p0, 3);
-      wait_ms(400, S_STOP_C);
-      break;
-    }
-    case S_STOP_C: {
-      static const uint8_t e1[2] = { 0xA0, 0x1E };
-      cmd1(0xFF, 0xA5);
-      cmd(0xEE, e1, 2);
-      wait_ms(4, S_STOP_D);
-      break;
-    }
-    case S_STOP_D: {
-      static const uint8_t e2[2] = { 0x00, 0x00 };
-      cmd(0xEE, e2, 2);
-      wait_ms(3, S_STOP_E);
-      break;
-    }
-    case S_STOP_E:
-      cmd1(0xFF, 0xE3);
-      wait_ms(6000, S_STOP_F);
-      break;
-    case S_STOP_F:
-      dcdc_on = false;
-      st = S_OFF_A;
+      wait_busy(5000, S_OFF_A, E_DCDC_OFF, true);
       break;
 
     case S_OFF_A:
+      dcdc_on = false;
       pc_clr(DC_PIN); pc_clr(RST_PIN); pc_clr(CS_PIN); pc_clr(SCLK_PIN); pc_clr(SDA_PIN);
       wait_ms(200, S_OFF_B);
       break;
@@ -504,7 +446,7 @@ void panel_set_temp(int8_t celsius) { temp_c = celsius; }
 void panel_set_auto_temp(bool on) { auto_temp = on; }
 void panel_set_rotate(bool on) { rotate_cfg = on; }
 int8_t panel_temp_used(void) { return temp_used; }
-bool panel_temp_sensor(int8_t *celsius) { if (temp_sensor_ok) *celsius = temp_sensor; return temp_sensor_ok; }
+bool panel_temp_sensor(int8_t *celsius) { (void)celsius; return false; }
 
 void panel_start(void)
 {
@@ -524,7 +466,12 @@ void panel_poll(void)
     wk = W_NONE;
   } else if (wk == W_BUSY) {
     if (busy_high()) {
+      if (!busy_was_high) { busy_was_high = true; t_high = now; }
+      if ((uint32_t)(now - t_high) < BUSY_STABLE_US) return;
       wk = W_NONE;
+    } else if (busy_was_high) {                 // only a short pulse
+      busy_was_high = false;
+      return;
     } else if ((int32_t)(now - t_end) >= 0) {
       wk = W_NONE;
       if (busy_soft) {

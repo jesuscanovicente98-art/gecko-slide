@@ -44,7 +44,7 @@
 // Tag -> phone:
 //   B0 pstat perr src shown step next_s(4) uptime_s(4) count(2) crc_bad flags       STATUS (pstat 0 idle 1 running 2 done 3 failed; flags bit0 auto on,
 //                           bit1 flash idle, bit2 scanning)
-//   B1 slot flags total(4) crc(4)       flags: bit0 record valid, bit1 showable (46 080 bytes), bit2 in the playlist, bit3 shown last
+//   B1 slot flags total(4) crc(4)       flags: bit0 record valid, bit1 showable (11 248 bytes), bit2 in the playlist, bit3 shown last
 //   B3 op status            result of 32/33/38/39: 0 started, 1 panel busy, 2 nothing to show, 3 flash busy
 //   B4 ver en mode int(2) mask temp tx_req tx_actual(2, tenth of dBm) nfc taps   (nfc = tap switch, taps = taps detected since start, wraps at 256; fw 1.7)
 //   B5                      reboot acknowledged

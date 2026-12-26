@@ -44,7 +44,7 @@ static uint32_t pixel_code(int u, int v)
 
 void splash_gen_line(int line, uint8_t *out)
 {
-#ifdef SPLASH_FPC_RIGHT
+#ifdef SPLASH_FPC_LEFT
   int u = PANEL_LINES - 1 - line;
 #else
   int u = line;
@@ -64,7 +64,7 @@ void splash_gen_line(int line, uint8_t *out)
     uint32_t b = 0;
     for (int j = 0; j < 4; j++) {
       int p = i * 4 + j;
-#ifdef SPLASH_FPC_RIGHT
+#ifdef SPLASH_FPC_LEFT
       int v = p;
 #else
       int v = PANEL_PIX - 1 - p;

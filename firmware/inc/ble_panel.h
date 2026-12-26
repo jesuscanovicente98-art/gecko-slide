@@ -1,8 +1,8 @@
-// SES V300 (not badge154): e-paper panel update (PDi "BWRY Medium", chip 0x0D04) as a NON-blocking state machine.
-// Ported from the verified bare-metal program epd_probe/ramtest/panel_draw.c (same sequence, same pins, bit-banged SPI).
+// SES V300 (not badge154): e-paper panel update (Pervasive E2266QS0F9, 2.66" BWRY, chip 0x8302) as a NON-blocking state machine.
+// Bit-banged SPI, sequence as in Epd266Y.cpp of DocBigs-Lab/ses-imagotag-bwr-epaper.
 // One update = power on, reset, OTP, init, image, DC/DC on, refresh, DC/DC off, power off (about 30 s). The picture comes from
 //   - the boot splash (ble_splash.c, generated line by line),
-//   - a slide slot of the external flash (a raw 46 080 byte frame, streamed 256 bytes at a time; its CRC is checked on the way),
+//   - a slide slot of the external flash (a raw 11 248 byte frame, streamed line by line; its CRC is checked on the way),
 //   - a plain colour (cleaning the panel).
 // panel_poll() is called from the main loop, does a short step (a few ms at most) or only checks a timer / the BUSY pin.
 // Bluetooth advertising and connections keep running meanwhile (steps that touch the SPI are only done when ll_free_us()
@@ -15,9 +15,9 @@
 
 #define PANEL_SPLASH_ENABLE 1   // 0 = no boot splash
 
-// panel pins (EFR32FG22 port C): SDA PC0, SCLK PC1, CS PC2, DC PC3, RST PC4, ON/OFF PC6; BUSY PA7 (input)
+// panel pins (EFR32FG22 port C): SDA PC0, SCLK PC1, CS PC2, DC PC3, RST PC4, ON/OFF PC6; BUSY PA7 (input, low = busy). Not verified on the 2.6" board yet.
 
-#define PANEL_FRAME_BYTES 46080u
+#define PANEL_FRAME_BYTES 11248u    // 296 lines of 38 bytes
 
 typedef enum { PSRC_NONE = 0, PSRC_SPLASH = 1, PSRC_SLOT = 2, PSRC_FILL = 3 } panel_src_t;
 typedef enum { PST_IDLE = 0, PST_RUNNING = 1, PST_DONE_OK = 2, PST_DONE_ERR = 3 } panel_status_t;
@@ -28,10 +28,10 @@ bool panel_show_splash(void);                        // each returns false when 
 bool panel_show_slot(uint8_t slot, uint32_t crc);    // slot 1..10 of the flash; crc = the record's CRC (checked while streaming)
 bool panel_show_fill(uint8_t code);                  // 0 black, 1 white, 2 yellow, 3 red
 void panel_set_rotate(bool on);                     // on: everything drawn on the panel (splash, demo, slides, fills) is turned by 180 degrees (tag in a case with the flex cable on the other side); takes effect with the next picture
-void panel_set_auto_temp(bool on);                   // on: before every update the panel's own sensor (command 0x40; the chip sensor if that read is implausible) is handed to the panel instead of the set value
-bool panel_temp_sensor(int8_t *celsius);              // the panel's own temperature reading of the last update (false = none yet or implausible)
+void panel_set_auto_temp(bool on);                   // on: before every update the chip's temperature sensor is handed to the panel instead of the set value
+bool panel_temp_sensor(int8_t *celsius);              // always false: reading a sensor of this panel is not verified
 int8_t panel_temp_used(void);                        // the value handed to the panel by the last update (command 0xE6)
-void panel_set_temp(int8_t celsius);                 // handed to the panel for choosing the waveform (command 0xE6)
+void panel_set_temp(int8_t celsius);                 // handed to the panel for choosing the waveform (command 0xE6), limited to 0..50
 
 bool panel_busy(void);                               // an update is in progress
 bool panel_done(void);                               // an update has finished (successfully or not)
