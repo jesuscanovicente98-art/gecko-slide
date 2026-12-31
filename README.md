@@ -1,3 +1,12 @@
+# Gecko Slide 4.2 (V300 GL340)
+
+**Modified version (2026-12-31)** of [steanlab/gecko-slide](https://github.com/steanlab/gecko-slide), GPL-3.0, for the
+SES-imagotag **V300 4.2" BWRY GL340** (EDG3-0420-A, board RFRTx038D): panel chip 0x0605, 400 x 300.
+**Not yet run on a real 4.2" tag.** The pin map is taken from the 5.9", 7.4" and 2.2" V300 boards.
+Do not flash it on a 5.9" tag. Everything below describes the original.
+
+---
+
 # Gecko Slide: standalone slideshow firmware for the SES-imagotag V300 tag
 
 Firmware and control page for the SES-imagotag V300 5.9" BWRY GU510, a four-colour (black, white, yellow, red) e-paper shelf tag built around an EFR32FG22. The tag keeps up to 10 pictures in its external flash, shows them as a slideshow and is controlled from a phone or PC over Bluetooth LE with a web page (Web Bluetooth). Fail-safe OTA bootloader, no cloud, no gateway.

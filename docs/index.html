@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gecko Slide · SES V300</title>
-<meta name="description" content="Gecko Slide: open firmware and a Web Bluetooth control page for the SES-imagotag V300 5.9&quot; BWRY GU510 e-paper tag (EFR32FG22, 720x256, 4 colors).">
+<meta name="description" content="Gecko Slide: open firmware and a Web Bluetooth control page for the SES-imagotag V300 4.2&quot; BWRY GL340 e-paper tag (EFR32FG22, 400x300, 4 colors).">
 <meta name="author" content="steanlab">
 <link rel="canonical" href="https://steanlab.github.io/SESoid/">
 <meta property="og:url" content="https://steanlab.github.io/SESoid/">
@@ -59,13 +59,13 @@
   .n { color:var(--mut); font-size:13px; margin:4px 0 8px; }
   #pvwrap { position:relative; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#000; touch-action:none; }
   #pvwrap.drop { outline:3px dashed var(--acc); outline-offset:-3px; }
-  #pv { display:block; width:100%; height:auto; image-rendering:pixelated; cursor:grab; aspect-ratio:720/256; }
+  #pv { display:block; width:100%; height:auto; image-rendering:pixelated; cursor:grab; aspect-ratio:400/300; }
   #pvhint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; color:#cfd3d8; font-size:14px; padding:20px; pointer-events:none; }
   .bar { height:10px; background:var(--box); border:1px solid var(--line); border-radius:5px; overflow:hidden; margin:6px 0; } .bar>div { height:100%; width:0; background:var(--acc); transition:width .3s; }
   .stat { display:flex; gap:10px; flex-wrap:wrap; font-size:13px; color:var(--mut); margin:6px 0; } .sw { display:inline-block; width:11px; height:11px; border-radius:3px; border:1px solid var(--line); vertical-align:-1px; margin-right:3px; }
   .slots { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
   .slot { border:1px solid var(--line); border-radius:10px; padding:10px; background:var(--card); } .slot.cur { border-color:var(--acc); box-shadow:0 0 0 2px color-mix(in srgb, var(--acc) 30%, transparent); }
-  .slot .empty { width:100%; aspect-ratio:720/256; border-radius:6px; background:#000; display:flex; align-items:center; justify-content:center; color:#8a8f96; font-size:13px; text-align:center; padding:6px; }
+  .slot .empty { width:100%; aspect-ratio:400/300; border-radius:6px; background:#000; display:flex; align-items:center; justify-content:center; color:#8a8f96; font-size:13px; text-align:center; padding:6px; }
   .slot .hd { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-weight:600; }
   .badge { font-size:12px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); color:var(--mut); font-weight:400; } .badge.ok { color:var(--ok); border-color:var(--ok); } .badge.bad { color:var(--bad); border-color:var(--bad); } .badge.warn { color:var(--warn); border-color:var(--warn); }
   .kv { display:grid; grid-template-columns:minmax(140px,220px) 1fr; gap:4px 12px; font-size:14px; } .kv div:nth-child(odd) { color:var(--mut); }
@@ -95,7 +95,7 @@
 </head>
 <body>
 <header>
-  <h1>Gecko Slide <small>SES-imagotag V300 5.9″ BWRY</small></h1>
+  <h1>Gecko Slide <small>SES-imagotag V300 4.2″ BWRY</small></h1>
   <span class="pill" id="connPill"><span class="dot"></span><span id="connTxt">не подключено</span></span>
   <span class="pill" id="battPill" hidden></span><span class="pill" id="tempPill" hidden></span>
   <div id="hwLine" hidden></div>
@@ -117,7 +117,7 @@
         <button id="bPaste">Вставить</button><button id="bDemo">Пример</button><button id="bCalib" title="Таблица четырёх цветов панели для калибровки">Калибровка</button><button id="bCalib2" title="Сравнение без коррекции растискивания и с ней">Проверка</button><button id="bTv" title="Испытательная таблица">ТВ-таблица</button>
       </div>
       <div class="n" id="srcName">нет картинки: перетащите файл, вставьте Ctrl+V или откройте</div>
-      <div id="pvwrap"><canvas id="pv" width="720" height="256"></canvas><div id="pvhint">Предпросмотр 720 × 256 (как будет на экране).<br>Перетащите сюда картинку. Колёсиком меняется масштаб, перетаскиванием — положение.</div></div>
+      <div id="pvwrap"><canvas id="pv" width="400" height="300"></canvas><div id="pvhint">Предпросмотр 400 × 300 (как будет на экране).<br>Перетащите сюда картинку. Колёсиком меняется масштаб, перетаскиванием — положение.</div></div>
       <div class="stat" id="stat"></div>
       <div class="row">
         <button id="bPng" disabled>Скачать PNG</button><button id="bBin" disabled>Скачать кадр (.bin)</button>
@@ -307,7 +307,7 @@ const EN_JS = new Map([
   ['подключаюсь к ','connecting to '], ['ошибка подключения: ','connection error: '], ['соединение закрыто','connection closed'], ['готово','ready'],
   ['Не удалось подключиться: ','Could not connect: '], ['Устройство не выбрано','No device selected'],
   ['Подключитесь к метке для загрузки','Connect to the tag to upload'],
-  ['запущено (около 30 с)','started (~30 s)'], ['экран ещё обновляется','screen busy'], ['в слоте нет кадра 720×256','no 720x256 frame'], ['flash занята','flash busy'],
+  ['запущено (около 30 с)','started (~30 s)'], ['экран ещё обновляется','screen busy'], ['в слоте нет кадра 400×300','no 400x300 frame'], ['flash занята','flash busy'],
   ['Показ слота: ','Show slot: '], ['Следующий слайд: ','Next slide: '], ['Заливка: ','Fill: '], ['Заставка: ','Splash: '], ['NFC-чип: ','NFC chip: '], ['Команда: ','Command: '],
   ['Метка перезагружается; подключитесь заново через несколько секунд','Tag is rebooting; reconnect in a few seconds'],
   ['Экран обновлён','Screen updated'], ['Ошибка обновления экрана: ','Screen update error: '],
@@ -342,7 +342,7 @@ const EN_HTML = new Map([
   ["Изображение","Image"], ["Слоты и слайдшоу","Slots & slideshow"], ["Настройки","Settings"], ["Метка и OTA","Tag & OTA"], ["Журнал","Log"],
   ["Открыть картинку…","Open image…"], ["Вставить","Paste"], ["Пример","Example"], ["Калибровка","Calibration"], ["Проверка","Check"], ["ТВ-таблица","TV chart"],
   ["нет картинки: перетащите файл, вставьте Ctrl+V или откройте","no image: drop a file, paste Ctrl+V, or open one"],
-  ["Предпросмотр 720 × 256 (как будет на экране).","Preview 720 × 256 (as shown on panel)."],
+  ["Предпросмотр 400 × 300 (как будет на экране).","Preview 400 × 300 (as shown on panel)."],
   ["Перетащите сюда картинку. Колёсиком меняется масштаб, перетаскиванием — положение.","Drop an image here. Scroll to zoom, drag to pan."],
   ["Скачать PNG","Download PNG"], ["Скачать кадр (.bin)","Download frame (.bin)"],
   ["Режим","Mode"], ["Сбросить","Reset"], ["Кадрирование","Framing"], ["Зеркало ↔","Mirror ↔"], ["Зеркало ↕","Mirror ↕"], ["Сбросить вид","Reset view"],
@@ -407,7 +407,7 @@ function i18nNode(n) {
   }
 }
 
-const W = 720, H = 256, FRAME = 46080, OTA_APP_ADDR = 0x06000, OTA_STAGE_ADDR = 0x22000, OTA_MAX = 114688;
+const W = 400, H = 300, FRAME = 30000, OTA_APP_ADDR = 0x06000, OTA_STAGE_ADDR = 0x22000, OTA_MAX = 114688;
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hex = a => Array.from(a, x => x.toString(16).padStart(2, '0')).join(' ');
@@ -668,17 +668,17 @@ function drawOut(idx) {
 }
 function buildFrame(idx, orient) {
   const f = new Uint8Array(FRAME);
-  for (let line = 0; line < W; line++) for (let p = 0; p < H; p++) {
-    const u = orient === 'left' ? line : W - 1 - line, v = orient === 'left' ? H - 1 - p : p;
-    f[line * 64 + (p >> 2)] |= idx[v * W + u] << (6 - 2 * (p & 3));
+  for (let line = 0; line < H; line++) for (let p = 0; p < W; p++) {
+    const u = orient === 'left' ? p : W - 1 - p, v = orient === 'left' ? line : H - 1 - line;
+    f[line * 100 + (p >> 2)] |= idx[v * W + u] << (6 - 2 * (p & 3));
   }
   return f;
 }
 function frameToIdx(frame, orient) {
   const idx = new Uint8Array(W * H);
-  for (let line = 0; line < W; line++) for (let p = 0; p < H; p++) {
-    const u = orient === 'left' ? line : W - 1 - line, v = orient === 'left' ? H - 1 - p : p;
-    idx[v * W + u] = (frame[line * 64 + (p >> 2)] >> (6 - 2 * (p & 3))) & 3;
+  for (let line = 0; line < H; line++) for (let p = 0; p < W; p++) {
+    const u = orient === 'left' ? p : W - 1 - p, v = orient === 'left' ? line : H - 1 - line;
+    idx[v * W + u] = (frame[line * 100 + (p >> 2)] >> (6 - 2 * (p & 3))) & 3;
   }
   return idx;
 }
@@ -714,70 +714,61 @@ async function convert() {
 }
 
 function demoImage() {
-  const c = document.createElement('canvas'); c.width = 1440; c.height = 512; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 1440, 512); g.addColorStop(0, '#0a1f6b'); g.addColorStop(.45, '#c4308b'); g.addColorStop(.75, '#ff7a1a'); g.addColorStop(1, '#ffe14d'); x.fillStyle = g; x.fillRect(0, 0, 1440, 512);
-  const cols = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#ffffff', '#000000'];
-  for (let i = 0; i < 6; i++) { const rg = x.createRadialGradient(200 + i * 220, 250, 10, 220 + i * 220, 270, 110); rg.addColorStop(0, '#fff'); rg.addColorStop(.35, cols[i]); rg.addColorStop(1, 'rgba(0,0,0,.55)'); x.fillStyle = rg; x.beginPath(); x.arc(220 + i * 220, 270, 100, 0, 7); x.fill(); }
-  x.fillStyle = '#fff'; x.font = 'bold 120px sans-serif'; x.textAlign = 'center'; x.fillText('GECKO SLIDE', 720, 110); x.fillStyle = '#000'; x.font = 'bold 54px sans-serif'; x.fillText(TT('4 цвета BWRY'), 720, 480);
+  const c = document.createElement('canvas'); c.width = 800; c.height = 600; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 800, 600); g.addColorStop(0, '#0a1f6b'); g.addColorStop(.45, '#c4308b'); g.addColorStop(.75, '#ff7a1a'); g.addColorStop(1, '#ffe14d'); x.fillStyle = g; x.fillRect(0, 0, 800, 600);
+  ['#e53935', '#fdd835', '#ffffff', '#000000'].forEach((k, i) => { const X = 130 + i * 180, rg = x.createRadialGradient(X - 20, 290, 8, X, 310, 85); rg.addColorStop(0, '#fff'); rg.addColorStop(.35, k); rg.addColorStop(1, 'rgba(0,0,0,.55)'); x.fillStyle = rg; x.beginPath(); x.arc(X, 310, 80, 0, 7); x.fill(); });
+  x.fillStyle = '#fff'; x.font = 'bold 92px sans-serif'; x.textAlign = 'center'; x.fillText('GECKO SLIDE', 400, 150); x.fillStyle = '#000'; x.font = 'bold 52px sans-serif'; x.fillText(TT('4 цвета BWRY'), 400, 520);
   return c;
 }
 function calibCanvas() {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), C = PALETTES.ideal.c.map(v => 'rgb(' + v.join(',') + ')');
   const rect = (x, y, w, h, k) => { c.fillStyle = C[k]; c.fillRect(x, y, w, h); };
   rect(0, 0, W, H, 1); rect(0, 0, W, 2, 0); rect(0, H - 2, W, 2, 0); rect(0, 0, 2, H, 0); rect(W - 2, 0, 2, H, 0);
-  for (let i = 0; i < 4; i++) { rect(24 + i * 174, 8, 150, 46, i); c.fillStyle = C[[1, 0, 0, 1][i]]; c.font = 'bold 9px monospace'; c.textBaseline = 'top'; c.fillText(['K', 'W', 'Y', 'R'][i], 30 + i * 174, 12); }
-  for (const [a, b, x0, y0] of [[0, 1, 24, 62], [0, 3, 24, 108], [0, 2, 24, 154], [1, 3, 372, 62], [1, 2, 372, 108], [2, 3, 372, 154]])
-    for (let s = 0; s < 9; s++) for (let y = 0; y < 40; y++) for (let x = 0; x < 36; x++) rect(x0 + s * 36 + x, y0 + y, 1, 1, BAYER8[(y & 7) * 8 + (x & 7)] < s * 8 ? b : a);
-  const y0 = 200, h = 46;
-  for (let x = 0; x < 72; x += 2) rect(24 + x, y0, 1, h, 0);
-  for (let x = 0; x < 72; x += 4) rect(104 + x, y0, 2, h, 0);
-  for (let y = 0; y < h; y += 2) rect(184, y0 + y, 72, 1, 0);
-  for (let y = 0; y < h; y++) for (let x = 0; x < 72; x++) { if (((x + y) & 1) === 0) { rect(264 + x, y0 + y, 1, 1, 0); rect(344 + x, y0 + y, 1, 1, 3); rect(424 + x, y0 + y, 1, 1, 2); } rect(504 + x, y0 + y, 1, 1, ((x + y) >> 2 & 1) ? 3 : 2); }
-  for (let i = 0; i < 4; i++) { rect(584 + i * 6, y0 + i * 6, 112 - i * 12, 2, i & 1 ? 1 : 0); rect(584 + i * 6, y0 + h - 2 - i * 6, 112 - i * 12, 2, i & 1 ? 1 : 0); }
-  for (const [x, y] of [[8, 8], [W - 9, 8], [8, H - 9], [W - 9, H - 9]]) { rect(x - 4, y, 9, 1, 3); rect(x, y - 4, 1, 9, 3); }
+  for (let i = 0; i < 4; i++) { rect(20 + i * 92, 14, 84, 50, i); c.fillStyle = C[[1, 0, 0, 1][i]]; c.font = 'bold 9px monospace'; c.textBaseline = 'top'; c.fillText(['K', 'W', 'Y', 'R'][i], 24 + i * 92, 18); }
+  for (const [a, b, x0, y0] of [[0, 1, 20, 74], [0, 3, 20, 122], [0, 2, 20, 170], [1, 3, 206, 74], [1, 2, 206, 122], [2, 3, 206, 170]])
+    for (let s = 0; s < 9; s++) for (let y = 0; y < 40; y++) for (let x = 0; x < 19; x++) rect(x0 + s * 19 + x, y0 + y, 1, 1, BAYER8[(y & 7) * 8 + (x & 7)] < s * 8 ? b : a);
+  const y0 = 222, h = 56;
+  for (let x = 0; x < 48; x += 2) rect(20 + x, y0, 1, h, 0);
+  for (let x = 0; x < 48; x += 4) rect(80 + x, y0, 2, h, 0);
+  for (let y = 0; y < h; y += 2) rect(140, y0 + y, 48, 1, 0);
+  for (let y = 0; y < h; y++) for (let x = 0; x < 48; x++) { if (((x + y) & 1) === 0) { rect(200 + x, y0 + y, 1, 1, 0); rect(260 + x, y0 + y, 1, 1, 3); rect(320 + x, y0 + y, 1, 1, 2); } }
   return cv;
 }
 function calib2Canvas() {
+  exactOnce = false;                                   // a calibration picture chosen just before would switch the dithering off
   const s = document.createElement('canvas'); s.width = W; s.height = H; const c = s.getContext('2d'), I = PALETTES.ideal.c;
   const lf = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, ef = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
   const mix = (a, b, t) => 'rgb(' + [0, 1, 2].map(i => Math.round(ef(lf(I[a][i]) * (1 - t) + lf(I[b][i]) * t))).join(',') + ')';
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
-  for (const x0 of [24, 372]) {
-    for (const [a, b, y0] of [[0, 1, 10], [0, 3, 60], [1, 2, 110], [2, 3, 160]]) for (let x = 0; x < 324; x++) { c.fillStyle = mix(a, b, x / 323); c.fillRect(x0 + x, y0, 1, 44); }
-    for (let i = 0; i < 3; i++) { const v = Math.round(ef((i + 1) / 4)); c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; c.fillRect(x0 + i * 114, 212, 96, 36); }
+  for (const x0 of [16, 208]) {
+    for (const [a, b, y0] of [[0, 1, 14], [0, 3, 68], [1, 2, 122], [2, 3, 176]]) for (let x = 0; x < 176; x++) { c.fillStyle = mix(a, b, x / 175); c.fillRect(x0 + x, y0, 1, 44); }
+    for (let i = 0; i < 3; i++) { const v = Math.round(ef((i + 1) / 4)); c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; c.fillRect(x0 + i * 60, 232, 56, 48); }
   }
   const adj = new Float32Array(W * H * 3), d = c.getImageData(0, 0, W, H).data;
   for (let i = 0; i < W * H; i++) { adj[i * 3] = d[i * 4]; adj[i * 3 + 1] = d[i * 4 + 1]; adj[i * 3 + 2] = d[i * 4 + 2]; }
   const keep = { algo: P.algo, strength: P.strength, serp: P.serp, dgain: P.dgain, pal: P.pal, dist: P.dist, en: P.en };
   Object.assign(P, { algo: 'fs', strength: 100, serp: true, pal: 'ideal', dist: 'lab', en: [true, true, true, true] });
   P.dgain = 0; const ia = quantize(adj); P.dgain = 100; const ib = quantize(adj); Object.assign(P, keep);
-  const idx = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) idx[y * W + x] = x < 360 ? ia[y * W + x] : ib[y * W + x];
+  const idx = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) idx[y * W + x] = x < 200 ? ia[y * W + x] : ib[y * W + x];
   const cv = idxToCanvas(idx, I), g = cv.getContext('2d'), col = k => 'rgb(' + I[k].join(',') + ')', rect = (x, y, w, h, k) => { g.fillStyle = col(k); g.fillRect(x, y, w, h); };
-  rect(0, 0, W, 2, 0); rect(0, H - 2, W, 2, 0); rect(0, 0, 2, H, 0); rect(W - 2, 0, 2, H, 0); rect(359, 4, 2, H - 8, 0);
+  rect(0, 0, W, 2, 0); rect(0, H - 2, W, 2, 0); rect(0, 0, 2, H, 0); rect(W - 2, 0, 2, H, 0); rect(199, 4, 2, H - 8, 0);
   for (const [x, y] of [[8, 8], [W - 9, 8], [8, H - 9], [W - 9, H - 9]]) { rect(x - 4, y, 9, 1, 3); rect(x, y - 4, 1, 9, 3); }
-  g.fillStyle = col(0); g.font = 'bold 9px monospace'; g.textBaseline = 'top'; g.fillText('A', 24, 1); g.fillText('B', 372, 1);
+  g.fillStyle = col(0); g.font = 'bold 9px monospace'; g.textBaseline = 'top'; g.fillText('A', 20, 3); g.fillText('B', 212, 3);
   return cv;
 }
 function tvIdx() {
   const idx = new Uint8Array(W * H).fill(1), set = (x, y, k) => { if (x >= 0 && x < W && y >= 0 && y < H) idx[y * W + x] = k; };
   const rect = (x, y, w, h, k) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, k); };
   const frame = (x, y, w, h, k) => { rect(x, y, w, 1, k); rect(x, y + h - 1, w, 1, k); rect(x, y, 1, h, k); rect(x + w - 1, y, 1, h, k); };
-  for (let k = -11; k <= 11; k++) rect(360 + 32 * k, 0, 1, H, 0);
-  for (let k = -4; k <= 4; k++) rect(0, Math.min(H - 1, 128 + 32 * k), W, 1, 0);
+  for (let k = -6; k <= 6; k++) rect(200 + 32 * k, 0, 1, H, 0);
+  for (let k = -4; k <= 4; k++) rect(0, 150 + 32 * k, W, 1, 0);
   for (let x = 0; x < W; x++) { const y = Math.round(x * (H - 1) / (W - 1)); set(x, y, 0); set(x, H - 1 - y, 0); }
-  const ring = (cx, cy, r, th) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.abs(Math.hypot(x + 0.5 - cx, y + 0.5 - cy) - r) < th) set(x, y, 0); };
-  ring(360, 128, 118, 1.1);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = x + 0.5 - 360, dy = y + 0.5 - 128; if (Math.hypot(dx, dy) < 52) set(x, y, dx < 0 ? (dy < 0 ? 1 : 3) : (dy < 0 ? 2 : 0)); }
-  ring(360, 128, 52, 1.1);
-  rect(18, 18, 214, 220, 1); frame(18, 18, 214, 220, 0);
-  [1, 2, 3, 0].forEach((k, i) => rect(22 + i * 51, 22, 51, 56, k)); frame(22, 22, 204, 56, 0);
-  for (let s = 0; s < 9; s++) for (let y = 0; y < 26; y++) for (let x = 0; x < 22; x++) set(22 + s * 22 + x, 84 + y, BAYER8[(y & 7) * 8 + (x & 7)] < s * 8 ? 1 : 0); frame(22, 84, 198, 26, 0);
-  [2, 3, 4, 5, 6, 8].forEach((p, i) => { const x0 = 22 + i * 34; for (let x = 0; x < 34; x++) if (x % p === 0) rect(x0 + x, 116, 1, 56, 0); frame(x0, 116, 34, 56, 0); for (let y = 0; y < 56; y++) if (y % p === 0) rect(x0, 178 + y, 34, 1, 0); frame(x0, 178, 34, 56, 0); });
-  rect(488, 18, 214, 220, 1); frame(488, 18, 214, 220, 0);
-  [[0, 3], [1, 3], [1, 2], [2, 3]].forEach(([a, b], r) => { for (let s = 0; s < 9; s++) for (let y = 0; y < 20; y++) for (let x = 0; x < 22; x++) set(492 + s * 22 + x, 22 + r * 24 + y, BAYER8[(y & 7) * 8 + (x & 7)] < s * 8 ? b : a); frame(492, 22 + r * 24, 198, 20, 0); });
-  const checker = (x0, y0, w, h, cell, k) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(x0 + x, y0 + y, ((Math.floor(x / cell) + Math.floor(y / cell)) & 1) ? 1 : k); frame(x0, y0, w, h, 0); };
-  checker(492, 124, 48, 56, 1, 0); checker(542, 124, 48, 56, 2, 0); checker(592, 124, 48, 56, 1, 3); checker(642, 124, 48, 56, 1, 2);
-  [0, 1, 2, 3].forEach((k, i) => { rect(492 + i * 50, 186, 48, 48, k); frame(492 + i * 50, 186, 48, 48, 0); });
+  const ring = r => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.abs(Math.hypot(x + 0.5 - 200, y + 0.5 - 150) - r) < 1.1) set(x, y, 0); };
+  ring(140);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = x + 0.5 - 200, dy = y + 0.5 - 150; if (Math.hypot(dx, dy) < 64) set(x, y, dx < 0 ? (dy < 0 ? 1 : 3) : (dy < 0 ? 2 : 0)); }
+  ring(64);
+  [1, 2, 3, 0].forEach((k, i) => { rect(18, 40 + i * 56, 72, 52, k); frame(18, 40 + i * 56, 72, 52, 0); });
+  [[0, 1], [0, 3], [1, 3], [1, 2]].forEach(([a, b], r) => { for (let s = 0; s < 9; s++) for (let y = 0; y < 52; y++) for (let x = 0; x < 8; x++) set(310 + s * 8 + x, 40 + r * 56 + y, BAYER8[(y & 7) * 8 + (x & 7)] < s * 8 ? b : a); frame(310, 40 + r * 56, 72, 52, 0); });
   rect(0, 0, W, 2, 0); rect(0, H - 2, W, 2, 0); rect(0, 0, 2, H, 0); rect(W - 2, 0, 2, H, 0);
   for (const [x, y] of [[2, 2], [W - 16, 2], [2, H - 16], [W - 16, H - 16]]) rect(x, y, 14, 14, 3);
   return idx;
@@ -881,9 +872,9 @@ async function sendRetry(arr, resp) {
 const cmd = (arr, what) => sendRetry(arr, true).catch(e => { log((what || 'cmd') + ': ' + e.message); toast(TT('ошибка подключения: ') + e.message); });
 
 const PN_STATE = ['не запускалось', 'идёт обновление', 'готово', 'ошибка'];
-const PN_ERR = { 0: 'нет', 1: 'BUSY error', 2: 'ID != 0x0D04', 3: 'OTP timeout', 4: 'OTP end', 5: 'OTP mark', 6: 'reset 2', 7: 'init', 8: 'DC/DC on', 9: 'refresh', 10: 'DC/DC off', 11: 'flash busy' };
+const PN_ERR = { 0: 'нет', 1: 'BUSY error', 2: 'ID != 0x0605', 3: 'OTP timeout', 4: 'OTP end', 5: 'OTP mark', 6: 'reset 2', 7: 'init', 8: 'DC/DC on', 9: 'refresh', 10: 'DC/DC off', 11: 'flash busy', 12: 'panel size != 400x300' };
 const PN_SRC = ['—', 'заставка', 'слот', 'заливка'];
-const RES_TXT = ['запущено (около 30 с)', 'экран ещё обновляется', 'в слоте нет кадра 720×256', 'flash занята', 'опасная команда заблокирована: приложите телефон к метке (NFC) и повторите в течение 60 с'];
+const RES_TXT = ['запущено (около 30 с)', 'экран ещё обновляется', 'в слоте нет кадра 400×300', 'flash занята', 'опасная команда заблокирована: приложите телефон к метке (NFC) и повторите в течение 60 с'];
 const STEP_PCT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 25, 28, 55, 78, 80, 82, 84, 86, 90, 95, 100, 100];
 const STEP_TXT = s => s === 0 ? TT('ожидание') : s <= 8 ? TT('включение и сброс панели') : s === 9 ? TT('идентификатор панели') : s <= 13 ? TT('чтение OTP') : s <= 15 ? TT('инициализация') : s === 16 ? TT('передача изображения') : s === 17 ? TT('включение DC/DC') : s === 18 ? TT('смена изображения (≈ 19 с)') : s <= 24 ? TT('остановка DC/DC') : s === 26 ? TT('выключение') : TT('готово');
 
@@ -1021,7 +1012,7 @@ function renderSlots() {
     card.appendChild(hd);
     const pick = () => { $('upSlot').value = s; lsSet('gs.slot', s); document.querySelector('[data-t=edit]').click(); toast(TT('Слот ') + s + TT(' выбран для загрузки')); };
     if ((!t || !t.valid) && !rec) { const r0 = document.createElement('div'); r0.className = 'row'; const bu = document.createElement('button'); bu.textContent = TT('Загрузить сюда'); bu.onclick = pick; r0.appendChild(bu); card.appendChild(r0); g.appendChild(card); continue; }
-    if (rec && rec.thumb && (match || !t || !t.show)) { const im = document.createElement('img'); im.src = rec.thumb; im.style.cssText = 'width:100%;aspect-ratio:720/256;border-radius:6px;background:#000;image-rendering:pixelated;display:block'; card.appendChild(im); }
+    if (rec && rec.thumb && (match || !t || !t.show)) { const im = document.createElement('img'); im.src = rec.thumb; im.style.cssText = 'width:100%;aspect-ratio:400/300;border-radius:6px;background:#000;image-rendering:pixelated;display:block'; card.appendChild(im); }
     else { const e = document.createElement('div'); e.className = 'empty'; e.textContent = t && t.show ? TT('в метке другое') : TT('пусто'); card.appendChild(e); }
     const meta = document.createElement('div'); meta.className = 'n'; meta.textContent = (rec ? rec.name + ' · ' : '') + (t && t.valid ? t.total + TT(' Б, CRC ') + h8(t.crc) : ''); card.appendChild(meta);
     const row = document.createElement('div'); row.className = 'row';
@@ -1202,7 +1193,7 @@ async function uploadData(img, mode, slot, prog) {
     await sendRetry([0x12, p & 255, p >> 8], false);
   };
   try {
-    if (mode === 1 && total > 0xB400) throw new Error('max 46080 B');
+    if (mode === 1 && total > FRAME) throw new Error('max ' + FRAME + ' B');
     if (mode === 2 && total > OTA_MAX) throw new Error('max ' + OTA_MAX + ' B');
     for (let attempt = 0; ; attempt++) {
       await sendRetry(mode === 1 ? [0x10, 1, ...le32(total), slot] : [0x10, 2, ...le32(total)], true);

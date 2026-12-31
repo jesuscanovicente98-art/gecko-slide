@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define SLIDE_FRAME_BYTES 46080u
+#define SLIDE_FRAME_BYTES 30000u
 
 typedef struct {
   uint8_t  enabled;        // 1 = change the slide automatically

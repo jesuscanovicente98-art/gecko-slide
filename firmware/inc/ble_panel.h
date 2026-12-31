@@ -1,8 +1,8 @@
-// SES V300 (not badge154): e-paper panel update (PDi "BWRY Medium", chip 0x0D04) as a NON-blocking state machine.
+// SES V300 (not badge154): e-paper panel update (PDi "BWRY Medium", changed for the 4.2": chip 0x0605) as a NON-blocking state machine.
 // Ported from the verified bare-metal program epd_probe/ramtest/panel_draw.c (same sequence, same pins, bit-banged SPI).
 // One update = power on, reset, OTP, init, image, DC/DC on, refresh, DC/DC off, power off (about 30 s). The picture comes from
 //   - the boot splash (ble_splash.c, generated line by line),
-//   - a slide slot of the external flash (a raw 46 080 byte frame, streamed 256 bytes at a time; its CRC is checked on the way),
+//   - a slide slot of the external flash (a raw 30 000 byte frame, streamed 256 bytes at a time; its CRC is checked on the way),
 //   - a plain colour (cleaning the panel).
 // panel_poll() is called from the main loop, does a short step (a few ms at most) or only checks a timer / the BUSY pin.
 // Bluetooth advertising and connections keep running meanwhile (steps that touch the SPI are only done when ll_free_us()
@@ -17,7 +17,7 @@
 
 // panel pins (EFR32FG22 port C): SDA PC0, SCLK PC1, CS PC2, DC PC3, RST PC4, ON/OFF PC6; BUSY PA7 (input)
 
-#define PANEL_FRAME_BYTES 46080u
+#define PANEL_FRAME_BYTES 30000u
 
 typedef enum { PSRC_NONE = 0, PSRC_SPLASH = 1, PSRC_SLOT = 2, PSRC_FILL = 3 } panel_src_t;
 typedef enum { PST_IDLE = 0, PST_RUNNING = 1, PST_DONE_OK = 2, PST_DONE_ERR = 3 } panel_status_t;

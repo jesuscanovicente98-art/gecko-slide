@@ -106,6 +106,8 @@ void fl_set_range(uint32_t lo, uint32_t hi) { wr_lo = lo; wr_hi = hi; }
 
 static void wait_us(uint32_t us) { uint32_t t = RAIL_GetTime(); while ((uint32_t)(RAIL_GetTime() - t) < us) { } }
 
+static bool pwr_on;
+
 void fl_init(void)
 {
   wr_lo = FL_TEST_LO; wr_hi = FL_TEST_END;
@@ -117,6 +119,12 @@ void fl_init(void)
   setmode(CLK_PORT, CLK_PIN, 4);
   setmode(MOSI_PORT, MOSI_PIN, 4);
   setmode(MISO_PORT, MISO_PIN, 1);   // input
+  if (!pwr_on) {                     // other V300 boards feed the flash through a P-MOSFET on PA6 (low = on); not measured on the 4.2" one
+    pwr_on = true;
+    pin_clr(0, 6);
+    setmode(0, 6, 4);
+    wait_us(10000);
+  }
   st = S_IDLE;
   fl_done = false;
   cmd0(0xAB);                        // release from deep power-down (harmless otherwise); the first JEDEC read after power-up was 00 00 00
