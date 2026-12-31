@@ -2,7 +2,9 @@
 
 **Modified version (2026-12-31)** of [steanlab/gecko-slide](https://github.com/steanlab/gecko-slide), GPL-3.0, for the
 SES-imagotag **V300 4.2" BWRY GL340** (EDG3-0420-A, board RFRTx038D): panel chip 0x0605, 400 x 300.
-**Not yet run on a real 4.2" tag.** The pin map is taken from the 5.9", 7.4" and 2.2" V300 boards.
+Fw 2.0 runs on a real tag (panel, flash, Bluetooth). Fw 2.1 adds the scan response (Android did not see the tag without it),
+slow advertising outside the access window with deep sleep in between, updates allowed for 3 minutes after power-up and the
+LED command `3A`; the LED pins are those of the 7.4" board (thanks to sagacis/ShelfKit) and not verified here.
 Do not flash it on a 5.9" tag. Everything below describes the original.
 
 ---

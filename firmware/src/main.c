@@ -15,8 +15,8 @@ void app_init(void);
 void app_process_action(void);
 bool app_sleep_ok(void);
 bool app_deep_ok(void);
+uint32_t app_deep_ms(void);
 
-#define DEEP_MS 5000u
 static sl_sleeptimer_timer_handle_t wake_timer;
 static void wake_cb(sl_sleeptimer_timer_handle_t *t, void *d) { (void)t; (void)d; }
 
@@ -63,7 +63,7 @@ int main(void)
       bool can_sleep = false;
       if (RAIL_Sleep(0, &can_sleep) == RAIL_STATUS_NO_ERROR && can_sleep) {
         uint64_t k0 = sl_sleeptimer_get_tick_count64();
-        if (sl_sleeptimer_restart_timer_ms(&wake_timer, DEEP_MS, wake_cb, NULL, 0, 0) == SL_STATUS_OK) {
+        if (sl_sleeptimer_restart_timer_ms(&wake_timer, app_deep_ms(), wake_cb, NULL, 0, 0) == SL_STATUS_OK) {
           nfc_deep_prep(true);
           pa8_exti(true);
           sl_power_manager_remove_em_requirement(SL_POWER_MANAGER_EM1);

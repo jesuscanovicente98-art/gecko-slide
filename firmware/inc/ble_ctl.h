@@ -14,6 +14,7 @@
 //   37                      HW INFO    -> B6 x4
 //   38 code                 FILL       panel plain colour 0 black, 1 white, 2 yellow, 3 red (cleans ghost images); code 0x10+m runs the cleaning sequence of mode m   -> B3
 //   39                      SPLASH     show the boot picture again                                      -> B3
+//   3A colours secs blink   LED (fw 2.1, 4.2" tag): bit 0 green, 1 red, 2 blue, 3 white, off after secs (at most 60)      -> B3
 //   3A                      PANEL DIAGNOSTICS  (about 5 s: panel off 3 s, on, reset, measure BUSY / SDA / chip ID)   -> B3, later B8 by itself
 //   3B                      PANEL DIAGNOSTICS REPORT  (the last one)                                     -> B8
 //   3C                      CLOCK TEST  (about 1 s with a crystal, 2.3 s without: starts the 32.768 kHz oscillator, measures LFXO / LFRCO / ULFRCO against the 38.4 MHz crystal)  -> B3, later B9 by itself

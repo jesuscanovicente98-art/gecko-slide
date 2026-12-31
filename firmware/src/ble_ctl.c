@@ -1,5 +1,6 @@
 // SES V300 (not badge154): control protocol, see ble_ctl.h
 #include <string.h>
+#include "ble_led.h"
 #include "ble_ctl.h"
 #include "ble_att.h"
 #include "ble_slide.h"
@@ -87,6 +88,9 @@ bool ctl_write(const uint8_t *v, uint8_t len)
       break;
     case 0x39:
       queue_result(0x39, panel_busy() ? SLR_PANEL_BUSY : (panel_show_splash() ? SLR_OK : SLR_PANEL_BUSY));
+      break;
+    case 0x3A:                                           // fw 2.1: LED  colours seconds blink
+      if (len == 4) { led_show(v[1], v[2], v[3] != 0); queue_result(0x3A, SLR_OK); } else queue_result(0x3A, SLR_BAD_SLOT);
       break;
     case 0x3F:
       if (len < 2) { queue_result(0x3F, SLR_BAD_SLOT); break; }

@@ -19,6 +19,7 @@
 #include "ble_nfc.h"
 #include "ble_up.h"
 #include "ble_ota.h"
+#include "ble_led.h"
 
 volatile ble_diag_t g_diag;
 
@@ -27,6 +28,14 @@ static volatile uint32_t s_rx_len;
 static volatile uint32_t s_rx_end_us;       // RAIL time of the end of the received packet
 static uint8_t s_rx[64];
 static volatile uint8_t s_cal_needed;
+
+// fw 2.1: SCAN_RSP. Phones scan actively and Android does not report a scannable advertiser that leaves their SCAN_REQ unanswered.
+// The answer has to start 150 us after the request, so it is made ready in the FIFO as soon as the ADV_IND has left and RAIL sends it
+// by itself after a good packet (the same RX -> TX transition the link layer uses). Any other packet: the radio is stopped in time.
+static uint8_t s_rsp[40];
+static uint8_t s_rsp_len;
+static volatile uint8_t s_adv_st;           // 0 idle, 1 ADV_IND is being sent, 2 listening with the answer ready, 3 answering
+static bool s_radio_set;
 
 #define BLE_ADV_AA   0x8E89BED6u
 #define BLE_ADV_CRC  0x555555u
@@ -75,6 +84,13 @@ void sl_rail_util_on_event(RAIL_Handle_t rail_handle, RAIL_Events_t events)
   g_diag.last_ev_hi = (uint32_t)(events >> 32);
   if (events & RAIL_EVENT_TX_PACKET_SENT) {
     g_diag.adv_tx_sent++;
+    if (s_adv_st == 1u) {
+      RAIL_WriteTxFifo(rail_handle, s_rsp, s_rsp_len, true);
+      s_adv_st = 2;
+    } else if (s_adv_st == 3u) {
+      s_adv_st = 0;
+      RAIL_Idle(rail_handle, RAIL_IDLE_ABORT, false);
+    }
   }
   if (events & (RAIL_EVENT_TX_ABORTED | RAIL_EVENT_TX_BLOCKED | RAIL_EVENT_TX_UNDERFLOW)) {
     g_diag.adv_tx_failed++;
@@ -102,10 +118,12 @@ void sl_rail_util_on_event(RAIL_Handle_t rail_handle, RAIL_Events_t events)
           s_rx_end_us = RAIL_GetTime();
         }
         s_rx_ready = 1;
+        if (s_rx_len == 14u && (s_rx[0] & 0x0Fu) == 0x03u && memcmp(&s_rx[8], ADV_ADDR, 6) == 0 && s_adv_st == 2u) s_adv_st = 3;
       } else {
         g_diag.rx_bad++;
       }
       RAIL_ReleaseRxPacket(rail_handle, ph);
+      if (s_adv_st != 3u) { s_adv_st = 0; RAIL_Idle(rail_handle, RAIL_IDLE_ABORT, false); }      // not for us or a CONNECT_IND: no answer
     }
   }
 }
@@ -123,6 +141,34 @@ static uint32_t build_adv(uint8_t *p)
   memcpy(q, name, n); q += n;
   p[1] = (uint8_t)(q - p - 2);
   return (uint32_t)(q - p);
+}
+
+static void build_rsp(void)
+{
+  static const uint8_t svc[16] = { 0x00, 0x45, 0x44, 0x49, 0x4c, 0x53, 0x00, 0x50, 0x45, 0x4f, 0x00, 0x03, 0x00, 0x53, 0x45, 0x53 };
+  uint8_t *q = s_rsp;
+  *q++ = 0x44;                    // SCAN_RSP, TxAdd = 1
+  *q++ = 6 + 18;
+  memcpy(q, ADV_ADDR, 6); q += 6;
+  *q++ = 17; *q++ = 0x07;         // complete list of 128 bit services
+  memcpy(q, svc, 16); q += 16;
+  s_rsp_len = (uint8_t)(q - s_rsp);
+}
+
+static void set_adv_radio(void)
+{
+  RAIL_StateTransitions_t rx_tr = { RAIL_RF_STATE_TX, RAIL_RF_STATE_RX }, tx_tr = { RAIL_RF_STATE_RX, RAIL_RF_STATE_RX };
+  RAIL_StateTiming_t t;
+  note(RAIL_SetRxTransitions(h, &rx_tr), 13);
+  note(RAIL_SetTxTransitions(h, &tx_tr), 13);
+  t.idleToRx = RAIL_TRANSITION_TIME_KEEP;
+  t.idleToTx = RAIL_TRANSITION_TIME_KEEP;
+  t.txToTx = RAIL_TRANSITION_TIME_KEEP;
+  t.txToRx = 100;
+  t.rxToTx = 150;
+  t.rxSearchTimeout = 0;
+  t.txToRxSearchTimeout = 0;
+  note(RAIL_SetStateTiming(h, &t), 12);
 }
 
 // advertising-mode receive handling
@@ -181,7 +227,7 @@ void app_init(void)
   ll_init(h);
   g_diag.stage = 2;
   slide_init();            // external flash, settings, slot table, Bluetooth TX power
-  { uint8_t eui[8]; sys_eui64(eui); acc_init(eui, slide_secret()); acc_open(0, ACC_BOOT_S); }     // identity needs the secret from the settings flash
+  { uint8_t eui[8]; sys_eui64(eui); acc_init(eui, slide_secret()); acc_open(0, ACC_BOOT_S); acc_danger_open(0, ACC_BOOT_S); build_rsp(); }     // identity needs the secret from the settings flash
   panel_start();           // boot splash on the e-paper panel (non-blocking, about 30 s, advertising runs meanwhile)
   sys_watchdog_start();    // from here on the main loop has to run: it feeds the watchdog
 }
@@ -201,6 +247,7 @@ void app_process_action(void)
   slide_poll();
   ctl_poll();
   ota_poll(slide_uptime_s());
+  led_poll();
 
   if (ll_connected()) {
     was_connected = 1;
@@ -214,13 +261,11 @@ void app_process_action(void)
     s_next_adv_us = now;
     acc_open(slide_uptime_s(), ACC_LINK_S);
     s_silent = 0;
+    s_radio_set = false;
   }
-  if (!acc_is_open(slide_uptime_s())) {        // window closed: no radio activity at all
-    if (!s_silent) { s_silent = 1; RAIL_Idle(h, RAIL_IDLE_ABORT, true); g_diag.acc_closed++; }
-    panel_poll();
-    return;
-  }
-  if (s_silent) { s_silent = 0; s_next_adv_us = now; }
+  if (!acc_is_open(slide_uptime_s())) {        // window closed: one advertising event a second, nothing in between
+    if (!s_silent) { s_silent = 1; RAIL_Idle(h, RAIL_IDLE_ABORT, true); s_next_adv_us = now + ACC_SLOW_US; g_diag.acc_closed++; }
+  } else if (s_silent) { s_silent = 0; s_next_adv_us = now; }
   if (!started) {
     started = 1;
     s_next_adv_us = now;
@@ -233,6 +278,7 @@ void app_process_action(void)
 
   g_diag.stage = 3;
   uint32_t len = build_adv(pdu);
+  if (!s_radio_set) { set_adv_radio(); s_radio_set = true; }
 
   for (int i = 0; i < 3 && !ll_connected(); i++) {
     RAIL_Idle(h, RAIL_IDLE_ABORT, true);
@@ -246,6 +292,7 @@ void app_process_action(void)
     if (wr != len) {
       note(RAIL_STATUS_INVALID_PARAMETER, 2);
     }
+    s_adv_st = 1;
     note(RAIL_StartTx(h, phys[i], RAIL_TX_OPTIONS_DEFAULT, NULL), 3);
     // After the transmission the radio switches to receive on the same channel (RAIL transition TX_SUCCESS -> RX).
     wait_us(1800);
@@ -254,28 +301,37 @@ void app_process_action(void)
     return;
   }
   RAIL_Idle(h, RAIL_IDLE_ABORT, true);
+  s_adv_st = 0;
   g_diag.adv_rounds++;
 
   // next advertising event after 100 ms plus a little jitter (0 to ~7 ms)
-  s_next_adv_us += 100000u + ((g_diag.adv_rounds * 2654435761u) >> 25) * 50u;
+  if (s_silent) s_next_adv_us = RAIL_GetTime() + ACC_SLOW_US;
+  else s_next_adv_us += 100000u + ((g_diag.adv_rounds * 2654435761u) >> 25) * 50u;
 }
 
 // True when the core may go to EM2 (deep sleep; the radio timer stops there, main.c puts it back): nothing is connected, the access window is
 // closed (the radio is idle, see the s_silent branch above), no panel / flash / scan / NFC job and no upload runs.
+uint32_t app_deep_ms(void);
 bool app_deep_ok(void)
 {
   if (ll_connected() || panel_busy() || slide_flash_busy() || slide_scanning() || !up_idle() || !slide_deep_ok() || !nfc_deep_ok()) return false;
-  if (acc_is_open(slide_uptime_s())) return false;
-  return s_silent;
+  if (acc_is_open(slide_uptime_s()) || led_busy()) return false;
+  return s_silent && app_deep_ms() >= 20u;
+}
+
+// how long that sleep may last: until shortly before the next advertising event
+uint32_t app_deep_ms(void)
+{
+  int32_t d = (int32_t)(s_next_adv_us - RAIL_GetTime());
+  if (d <= 5000) return 0;
+  uint32_t ms = (uint32_t)d / 1000u - 4u;
+  return ms > 5000u ? 5000u : ms;
 }
 
 // True when the main loop may sleep until the next 2 ms wake-up: nothing runs that needs the CPU all the time.
 bool app_sleep_ok(void)
 {
   if (ll_connected() || panel_busy() || slide_flash_busy() || slide_scanning()) return false;
-  if (acc_is_open(slide_uptime_s())) {                       // advertising: do not sleep over the start of an event
-    uint32_t now = RAIL_GetTime();
-    if (s_next_adv_us && (int32_t)(s_next_adv_us - now) < 3000) return false;
-  }
+  if (s_next_adv_us && (int32_t)(s_next_adv_us - RAIL_GetTime()) < 3000) return false;     // do not sleep over the start of an advertising event
   return true;
 }

@@ -229,7 +229,7 @@ static void persist_poll(void)
   fl_set_range(FL_TEST_LO, FL_TEST_END);
 }
 
-bool slide_deep_ok(void) { return (cfg.flags & 1u) && !clean_len && ps == P_IDLE && !scan_wanted && !persist_pending; }
+bool slide_deep_ok(void) { return !clean_len && ps == P_IDLE && !scan_wanted && !persist_pending; }
 bool slide_flash_busy(void) { return ps != P_IDLE; }
 
 // ---- slot table ------------------------------------------------------------------------------------------------------

@@ -9,6 +9,7 @@ source:
 - {path: src/ble_batt.c}
 - {path: src/ble_ctl.c}
 - {path: src/ble_flash.c}
+- {path: src/ble_led.c}
 - {path: src/ble_ll.c}
 - {path: src/ble_nfc.c}
 - {path: src/ble_ota.c}
@@ -27,6 +28,7 @@ include:
   - {path: ble_ctl.h}
   - {path: ble_diag.h}
   - {path: ble_flash.h}
+  - {path: ble_led.h}
   - {path: ble_ll.h}
   - {path: ble_nfc.h}
   - {path: ble_ota.h}

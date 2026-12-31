@@ -14,6 +14,7 @@
 #define ACC_BOOT_S  180u                       // 3 minutes after power-up
 #define ACC_TAP_S   90u
 #define ACC_LINK_S  30u
+#define ACC_SLOW_US 1000000u                   // fw 2.1: outside the window the tag still advertises, once a second, asleep in between
 #define ACC_DANGER_S 60u                       // dangerous commands (reboot, NFC chip writes, flash tests) work this long after a tap
 
 void acc_init(const uint8_t eui[8], const uint8_t secret[8]);   // computes address and name from the chip ID mixed with a per-tag random secret (kept in the settings flash, never sent): the address alone does not reveal the ID
@@ -23,6 +24,7 @@ uint8_t acc_name_len(void);
 void acc_open(uint32_t now_s, uint32_t secs); // open the window until at least now + secs (uptime seconds)
 bool acc_is_open(uint32_t now_s);
 uint32_t acc_left_s(uint32_t now_s);          // seconds left (0 = closed)
+void acc_danger_open(uint32_t now_s, uint32_t secs);   // the same after power-up: whoever changes the batteries has the tag in hand
 void acc_danger_arm(uint32_t now_s);          // a tap: dangerous commands are allowed for ACC_DANGER_S seconds
 bool acc_danger_ok(uint32_t now_s);
 
