@@ -1,6 +1,7 @@
 // SES V300 (not badge154): control protocol, see ble_ctl.h
 #include <string.h>
 #include "ble_led.h"
+#include "ble_ota.h"
 #include "ble_ctl.h"
 #include "ble_att.h"
 #include "ble_slide.h"
@@ -56,6 +57,7 @@ bool ctl_gate(const uint8_t *v, uint8_t len)
 bool ctl_write(const uint8_t *v, uint8_t len)
 {
   if (len == 0 || v[0] < 0x30 || v[0] > 0x3F) return false;
+  ota_link_ok();
   switch (v[0]) {
     case 0x30: want_status = true; break;
     case 0x31:

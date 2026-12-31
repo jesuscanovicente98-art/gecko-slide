@@ -63,12 +63,15 @@ bool ota_commit(uint32_t total, uint32_t crc)
   return true;
 }
 
+static bool link_ok;
+void ota_link_ok(void) { link_ok = true; }
+
 void ota_poll(uint32_t uptime_s)
 {
   if (reboot_pending && (int32_t)(RAIL_GetTime() - reboot_at_us) >= 0) {
     sys_reboot();
   }
-  if (!confirmed_done && uptime_s >= 5u && g_diag.stage >= 2u) {
+  if (!confirmed_done && link_ok && uptime_s >= 5u && g_diag.stage >= 2u) {      // fw 2.1: only after a command arrived over Bluetooth, so an image that cannot be reached is undone at the next reset
     const volatile ota_meta_t *m = (const volatile ota_meta_t *)OTA_META_ADDR;
     if (m->magic == OTA_MAGIC && m->swap_done == 1u &&
         m->trial_booted == 1u && m->confirmed == ERASED64 && m->reverted == ERASED64) {
